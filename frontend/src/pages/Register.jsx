@@ -152,11 +152,11 @@ export default function Register() {
           </div>
 
           {/* Security note */}
-          <div className="alert alert-warning" style={{ fontSize: '0.8rem', marginBottom: '16px' }}>
-            <div>
-              <strong>🔒 Security note:</strong> Your password is hashed with bcrypt before storage — it's never stored in plain text. JWT tokens are stored in localStorage for simplicity in this project (not ideal for production).
-            </div>
-          </div>
+          {/*<div className="alert alert-warning" style={{ fontSize: '0.8rem', marginBottom: '16px' }}>*/}
+          {/*  <div>*/}
+          {/*    <strong>🔒 Security note:</strong> Your password is hashed with bcrypt before storage — it's never stored in plain text. JWT tokens are stored in localStorage for simplicity in this project (not ideal for production).*/}
+          {/*  </div>*/}
+          {/*</div>*/}
 
           <button type="submit" className="btn btn-primary btn-full btn-lg" disabled={loading}>
             {loading ? 'Creating account...' : '🚀 Create Account'}
