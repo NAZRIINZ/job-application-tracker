@@ -6,7 +6,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Notifications from './Notifications';
 import {
-    Bell, LayoutDashboard, Briefcase, CalendarDays, CalendarCheck,
+    Bell, Home, LayoutDashboard, Briefcase, CalendarDays, CalendarCheck,
     User, Trash2, X, LogOut, Menu, AlertTriangle, CheckCircle
 } from 'lucide-react';
 
@@ -16,6 +16,13 @@ const NAV_ITEMS = [
     { to: '/jobs',      icon: Briefcase,       label: 'My Applications' },
     { to: '/interviews',icon: CalendarCheck,   label: 'Interviews' },
     { to: '/calendar',  icon: CalendarDays,    label: 'Calendar' },
+];
+
+const MOBILE_NAV_ITEMS = [
+    { to: '/dashboard',  icon: Home,          label: 'Dashboard' },
+    { to: '/jobs',       icon: Briefcase,     label: 'My Applications' },
+    { to: '/interviews', icon: CalendarCheck, label: 'Interview' },
+    { to: '/calendar',   icon: CalendarDays,  label: 'Calendar' },
 ];
 
 const NAV_BOTTOM = [
@@ -196,6 +203,35 @@ function Sidebar({ isOpen, onClose }) {
 
 
 
+// Floating Mobile Bottom Navigation
+function MobileBottomNav() {
+    return (
+        <div className="mobile-bottom-nav-wrapper">
+            <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
+                {MOBILE_NAV_ITEMS.map(item => {
+                    const Icon = item.icon;
+                    return (
+                        <NavLink
+                            key={item.to}
+                            to={item.to}
+                            className={({ isActive }) =>
+                                `mobile-bottom-nav__item ${isActive ? 'active' : ''}`
+                            }
+                        >
+                            <span className="mobile-bottom-nav__icon">
+                                <Icon size={21} strokeWidth={1.9} />
+                            </span>
+                            <span className="mobile-bottom-nav__label">
+                                {item.label}
+                            </span>
+                        </NavLink>
+                    );
+                })}
+            </nav>
+        </div>
+    );
+}
+
 // Main Layout - No top navbar
 export default function Layout({ children }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -224,6 +260,8 @@ export default function Layout({ children }) {
                 </main>
 
             </div>
+
+            <MobileBottomNav />
         </div>
     );
 }

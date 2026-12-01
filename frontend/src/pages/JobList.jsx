@@ -114,7 +114,7 @@ export default function JobList() {
   }
 
   return (
-    <div>
+    <div className="page-container">
       {/* Page header */}
       <div className="page-header">
         <div>
@@ -216,7 +216,7 @@ export default function JobList() {
         <LoadingSpinner text="Loading applications..." />
       ) : jobs.length === 0 ? (
         /* Empty state */
-        <div className="card">
+        <div className="card jobs-empty-card">
           <div className="empty-state">
                <div className="empty-icon">{search || status || fromDate || toDate ? '🔍' : '📋'}</div>
             <p className="empty-title">

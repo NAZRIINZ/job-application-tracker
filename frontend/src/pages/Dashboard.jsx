@@ -795,11 +795,6 @@ export default function Dashboard() {
                 </div>
 
             </div>
-{/* Main calendar layout */}
-<div className="jd-main-grid">
-    {/* Calendar moved to a separate page */}
-    {/*<p>The calendar view has been moved to a separate page. Use the sidebar to access it.</p>*/}
-</div>
         </div>
     );
 }

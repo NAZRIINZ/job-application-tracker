@@ -472,35 +472,35 @@ export default function CalendarPage() {
 
 
 
+
 function EventDetails({
     event,
     onStatusChange,
     statusSaving,
     statusError
 }) {
-    const typeLabel = {
-        application: 'Applied',
-        interview: 'Interview',
-        followup: 'Follow-up',
-        wishlist: 'Saved Jobs',
-    };
-
     const details = event.details || {};
+
+    const currentStatus =
+        details.status || event.status || 'Applied';
+
+    const statusClass = String(currentStatus)
+        .toLowerCase()
+        .replace(/\s+/g, '-');
+
+    const dateLabel = event.date || '—';
 
     const fieldGroups = {
         interview: [
-            ['Interview Date', 'interview_date'],
             ['Interview Time', 'interview_time'],
             ['Interview Type', 'interview_type'],
             ['Interview Mode', 'interview_mode'],
             ['Interviewer', 'interviewer_name'],
             ['Location', 'location'],
             ['Meeting Link', 'meeting_link'],
-            ['Status', 'status'],
             ['Feedback', 'feedback'],
         ],
         application: [
-            ['Application Date', 'application_date'],
             ['Job Type', 'job_type'],
             ['Location', 'location'],
             ['Work Mode', 'work_mode'],
@@ -508,14 +508,11 @@ function EventDetails({
             ['Notes', 'notes'],
         ],
         followup: [
-            ['Follow-up Date', 'follow_up_date'],
             ['Contact Person', 'contact_person'],
             ['Contact Method', 'contact_method'],
-            ['Status', 'follow_up_status'],
             ['Notes', 'notes'],
         ],
         wishlist: [
-            ['Date Added', 'created_at'],
             ['Job Type', 'job_type'],
             ['Location', 'location'],
             ['Work Mode', 'work_mode'],
@@ -526,108 +523,133 @@ function EventDetails({
 
     const fields = fieldGroups[event.type] || [];
 
+    const badgeLabel = event.type === 'application'
+        ? currentStatus
+        : event.type === 'interview'
+            ? 'Interview'
+            : event.type === 'followup'
+                ? 'Follow-up'
+                : 'Saved Jobs';
+
     return (
-        <div className={`jd-detail-item ${event.type}`}>
+        <div className={`jd-detail-item jd-modern-card ${event.type}`}>
             <div className="jd-detail-content">
 
-                <div className="jd-detail-title-row">
-                    <strong>{event.title}</strong>
+                {/* Application Header */}
+                <div className="jd-modern-header">
 
-                    <div className="jd-detail-actions">
-                        <span className={`jd-type-badge ${event.type}`}>
-                            {typeLabel[event.type]}
+                    <div className="jd-modern-identity">
+                        <div className="jd-modern-avatar">
+                            {event.title?.substring(0, 2).toUpperCase()}
+                        </div>
+
+                        <div className="jd-modern-title">
+                            <strong>{event.title}</strong>
+                            <span>{event.subtitle}</span>
+                            {event.jobId && (
+                                <small>Application ID: #{event.jobId}</small>
+                            )}
+                        </div>
+                    </div>
+
+                    <div className="jd-modern-actions">
+                        <span className={`jd-modern-badge ${statusClass}`}>
+                            {badgeLabel}
                         </span>
 
                         <Link
                             to={event.url}
-                            className="jd-edit-event-btn"
-                            title="Edit event"
-                            aria-label="Edit event"
+                            className="jd-modern-edit"
+                            title="Edit application"
+                            aria-label="Edit application"
                         >
-                            <Pencil size={20} />
+                            <Pencil size={17} />
                         </Link>
                     </div>
                 </div>
 
-                <p>{event.subtitle}</p>
+                {/* Date and Status */}
+                <div className="jd-modern-info">
 
-                {/* Change Job Status */}
-                {event.jobId && event.type !== 'interview' && (
-                    <div className="jd-status-change">
-                        <label
-                            className="form-label"
-                            htmlFor={`status-${event.id}`}
-                        >
-                            Status
-                        </label>
+                    <div className="jd-modern-date">
+                        <span className="jd-modern-label">
+                            Application Date
+                        </span>
 
-                        <select
-                            id={`status-${event.id}`}
-                            className="form-control"
-                            value={details.status || 'Applied'}
-                            disabled={statusSaving}
-                            onChange={e =>
-                                onStatusChange(event.jobId, e.target.value)
-                            }
-                        >
-                            {STATUS_OPTIONS.map(option => (
-                                <option
-                                    key={option.value}
-                                    value={option.value}
-                                >
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-
-                        {statusSaving && (
-                            <small className="text-muted">
-                                Updating status...
-                            </small>
-                        )}
-
-                        {statusError && (
-                            <p className="form-error">
-                                ⚠ {statusError}
-                            </p>
-                        )}
+                        <strong>{dateLabel}</strong>
                     </div>
-                )}
 
-                <div className="jd-event-full-details">
-                    {fields.map(([label, key]) => {
-                        const value = details[key];
-
-                        if (
-                            value === null ||
-                            value === undefined ||
-                            value === ''
-                        ) {
-                            return null;
-                        }
-
-                        return (
-                            <div
-                                className="jd-event-detail-row"
-                                key={key}
+                    {event.type === 'application' && event.jobId && (
+                        <div className="jd-modern-status">
+                            <label
+                                htmlFor={`status-${event.id}`}
+                                className="jd-modern-label"
                             >
-                                <strong>{label}:</strong>
-                                <span>{String(value)}</span>
-                            </div>
-                        );
-                    })}
+                                Status
+                            </label>
+
+                            <select
+                                id={`status-${event.id}`}
+                                className={`jd-modern-select ${statusClass}`}
+                                value={currentStatus}
+                                disabled={statusSaving}
+                                onChange={e =>
+                                    onStatusChange(
+                                        event.jobId,
+                                        e.target.value
+                                    )
+                                }
+                            >
+                                {STATUS_OPTIONS
+                                    .filter(option => option.value !== 'Wishlist')
+                                    .map(option => (
+                                        <option
+                                            key={option.value}
+                                            value={option.value}
+                                        >
+                                            {option.label}
+                                        </option>
+                                    ))}
+                            </select>
+
+                            {statusSaving && (
+                                <small className="jd-status-saving">
+                                    Updating...
+                                </small>
+                            )}
+
+                            {statusError && (
+                                <small className="jd-status-error">
+                                    {statusError}
+                                </small>
+                            )}
+                        </div>
+                    )}
                 </div>
 
-                {event.notes && (
-                    <p>
-                        <strong>Notes:</strong> {event.notes}
-                    </p>
+                {/* Additional Details */}
+                {fields.some(([label, key]) => details[key]) && (
+                    <div className="jd-modern-extra">
+                        {fields.map(([label, key]) => {
+                            const value = details[key];
+
+                            if (!value) return null;
+
+                            return (
+                                <div key={key}>
+                                    <strong>{label}</strong>
+                                    <span>{String(value)}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
                 )}
 
             </div>
         </div>
     );
 }
+
 
 
 

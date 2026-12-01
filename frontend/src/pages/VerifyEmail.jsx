@@ -53,7 +53,7 @@ export default function VerifyEmail() {
     }, [searchParams]);
 
     return (
-        <div style={{ textAlign: 'center', padding: '60px 20px' }}>
+        <div className="verify-email-page">
             <h2>
                 {success ? 'Email Verified!' : 'Email Verification'}
             </h2>

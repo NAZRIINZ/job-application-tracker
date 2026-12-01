@@ -605,7 +605,7 @@ function InterviewCalendar({ events, onEventClick, onDateClick }) {
     }, {});
 
     return (
-        <div className="card" style={{ padding: '20px' }}>
+        <div className="card interview-calendar-card" style={{ padding: '20px' }}>
 
             {/* Calendar Header */}
             <div style={{
@@ -665,7 +665,7 @@ function InterviewCalendar({ events, onEventClick, onDateClick }) {
             </div>
 
             {/* Weekday Names */}
-            <div style={{
+            <div className="interview-calendar-grid" style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
                 borderTop: '1px solid #e5e7eb',
