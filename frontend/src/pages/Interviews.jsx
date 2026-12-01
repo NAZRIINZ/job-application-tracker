@@ -239,14 +239,18 @@ export default function Interviews() {
     // Show full-page Add/Edit Interview form
 
     // Show full-page Add/Edit Interview form
+
     if (showForm) {
         return (
-            <div>
+            <div className="form-page">
+
+                {/* Compact page heading */}
                 <div className="page-header">
                     <div>
                         <h1 className="page-title">
                             {editMode ? 'Edit Interview' : 'Schedule Interview'}
                         </h1>
+
                         <p className="page-subtitle">
                             {editMode
                                 ? 'Update your interview details'
@@ -263,6 +267,7 @@ export default function Interviews() {
                     </button>
                 </div>
 
+                {/* Error message */}
                 {formError && (
                     <div className="alert alert-danger">
                         <span>⚠️</span>
@@ -270,20 +275,31 @@ export default function Interviews() {
                     </div>
                 )}
 
-                <div className="card">
-                    <div className="card-header">
+                {/* Compact form card */}
+                <div className="card form-card">
+
+                    <div className="card-header form-card-header">
                         <h2 className="card-title">
-                            ✏️ {editMode ? 'Update Interview Details' : 'Interview Details'}
+                            {editMode ? 'Update Interview Details' : 'Interview Details'}
                         </h2>
+
+                        {/*<p className="form-card-subtitle">*/}
+                        {/*    Enter your interview schedule and details.*/}
+                        {/*</p>*/}
                     </div>
 
-                    <div className="card-body">
+                    <div className="card-body form-card-body">
+
                         <form onSubmit={handleSave} noValidate>
 
-                            {/* Job Application and Interview Type */}
-                            <div className="form-row">
+                            <div className="form-grid">
+
+                                {/* Job Application */}
                                 <div className="form-group">
-                                    <label className="form-label" htmlFor="job_id">
+                                    <label
+                                        className="form-label"
+                                        htmlFor="job_id"
+                                    >
                                         Job Application <span className="required">*</span>
                                     </label>
 
@@ -295,6 +311,7 @@ export default function Interviews() {
                                         className={`form-control ${formErrors.job_id ? 'error' : ''}`}
                                     >
                                         <option value="">Select a job</option>
+
                                         {jobs.map(job => (
                                             <option key={job.id} value={job.id}>
                                                 {job.company_name} - {job.job_title}
@@ -303,12 +320,18 @@ export default function Interviews() {
                                     </select>
 
                                     {formErrors.job_id && (
-                                        <p className="form-error">⚠ {formErrors.job_id}</p>
+                                        <p className="form-error">
+                                            ⚠ {formErrors.job_id}
+                                        </p>
                                     )}
                                 </div>
 
+                                {/* Interview Type */}
                                 <div className="form-group">
-                                    <label className="form-label" htmlFor="interview_type">
+                                    <label
+                                        className="form-label"
+                                        htmlFor="interview_type"
+                                    >
                                         Interview Type
                                     </label>
 
@@ -326,12 +349,13 @@ export default function Interviews() {
                                         ))}
                                     </select>
                                 </div>
-                            </div>
 
-                            {/* Interview Date and Time */}
-                            <div className="form-row">
+                                {/* Interview Date */}
                                 <div className="form-group">
-                                    <label className="form-label" htmlFor="interview_date">
+                                    <label
+                                        className="form-label"
+                                        htmlFor="interview_date"
+                                    >
                                         Interview Date <span className="required">*</span>
                                     </label>
 
@@ -345,12 +369,18 @@ export default function Interviews() {
                                     />
 
                                     {formErrors.interview_date && (
-                                        <p className="form-error">⚠ {formErrors.interview_date}</p>
+                                        <p className="form-error">
+                                            ⚠ {formErrors.interview_date}
+                                        </p>
                                     )}
                                 </div>
 
+                                {/* Interview Time */}
                                 <div className="form-group">
-                                    <label className="form-label" htmlFor="interview_time">
+                                    <label
+                                        className="form-label"
+                                        htmlFor="interview_time"
+                                    >
                                         Interview Time
                                     </label>
 
@@ -363,12 +393,13 @@ export default function Interviews() {
                                         className="form-control"
                                     />
                                 </div>
-                            </div>
 
-                            {/* Interview Result */}
-                            <div className="form-row">
+                                {/* Interview Result */}
                                 <div className="form-group">
-                                    <label className="form-label" htmlFor="result">
+                                    <label
+                                        className="form-label"
+                                        htmlFor="result"
+                                    >
                                         Result / Status
                                     </label>
 
@@ -386,35 +417,32 @@ export default function Interviews() {
                                         ))}
                                     </select>
                                 </div>
+
+                                {/* Notes - Full Width */}
+                                <div className="form-group form-grid-full">
+                                    <label
+                                        className="form-label"
+                                        htmlFor="notes"
+                                    >
+                                        Interview Notes
+                                    </label>
+
+                                    <textarea
+                                        id="notes"
+                                        name="notes"
+                                        value={form.notes}
+                                        onChange={handleChange}
+                                        className="form-control"
+                                        rows={3}
+                                        placeholder="Interview preparation, discussion points, feedback and impressions..."
+                                    />
+                                </div>
+
                             </div>
 
-                            {/* Notes */}
-                            <div className="form-group">
-                                <label className="form-label" htmlFor="notes">
-                                    Notes
-                                </label>
+                            {/* Action buttons */}
+                            <div className="form-actions">
 
-                                <textarea
-                                    id="notes"
-                                    name="notes"
-                                    value={form.notes}
-                                    onChange={handleChange}
-                                    className="form-control"
-                                    rows={4}
-                                    placeholder="Interview notes, preparation, impressions..."
-                                />
-                            </div>
-
-                            {/* Action Buttons */}
-                            <div
-                                style={{
-                                    display: 'flex',
-                                    gap: '12px',
-                                    justifyContent: 'flex-end',
-                                    borderTop: '1px solid #e5e7eb',
-                                    paddingTop: '20px'
-                                }}
-                            >
                                 <button
                                     type="button"
                                     className="btn btn-secondary"
@@ -431,17 +459,20 @@ export default function Interviews() {
                                     {saving
                                         ? 'Saving...'
                                         : editMode
-                                            ? '💾 Update Interview'
-                                            : '💾 Schedule Interview'}
+                                            ? 'Update Interview →'
+                                            : 'Schedule Interview →'}
                                 </button>
+
                             </div>
 
                         </form>
+
                     </div>
                 </div>
             </div>
         );
     }
+
 
 
     // Main Calendar Page

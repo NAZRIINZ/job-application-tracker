@@ -137,11 +137,11 @@ export default function Profile() {
       </div>
 
       {/* Profile Info */}
-      <div className="card mb-24">
-        <div className="card-header">
+      <div className="card form-card mb-24">
+        <div className="card-header form-card-header">
           <h2 className="card-title">👤 Account Information</h2>
         </div>
-        <div className="card-body">
+        <div className="card-body form-card-body">
           {/* Avatar + Name banner */}
           <div className="profile-avatar-section">
             <div className="profile-avatar">{initials}</div>
@@ -157,8 +157,8 @@ export default function Profile() {
             </div>
           )}
 
-          <form onSubmit={handleProfileSave} noValidate>
-            <div className="form-row">
+          <form onSubmit={handleProfileSave} className="app-form-compact" noValidate>
+            <div className="form-grid">
               <div className="form-group">
                 <label className="form-label" htmlFor="name">
                   Full Name <span className="required">*</span>
@@ -190,7 +190,7 @@ export default function Profile() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="form-actions form-actions--flush">
               <button type="submit" className="btn btn-primary" disabled={savingProfile}>
                 {savingProfile ? 'Saving...' : '💾 Update Profile'}
               </button>
@@ -200,35 +200,35 @@ export default function Profile() {
       </div>
 
       {/* Change Password */}
-      <div className="card mb-24">
-        <div className="card-header">
+      <div className="card form-card mb-24">
+        <div className="card-header form-card-header">
           <h2 className="card-title">🔒 Change Password</h2>
         </div>
-        <div className="card-body">
+        <div className="card-body form-card-body">
           {pwdMsg.text && (
             <div className={`alert alert-${pwdMsg.type} mb-16`}>
               <span>{pwdMsg.text}</span>
             </div>
           )}
 
-          <form onSubmit={handlePwdSave} noValidate>
-            <div className="form-group">
-              <label className="form-label" htmlFor="currentPassword">
-                Current Password <span className="required">*</span>
-              </label>
-              <input
-                id="currentPassword"
-                type="password"
-                name="currentPassword"
-                value={pwdForm.currentPassword}
-                onChange={handlePwdChange}
-                className={`form-control ${pwdErrors.currentPassword ? 'error' : ''}`}
-                autoComplete="current-password"
-              />
-              {pwdErrors.currentPassword && <p className="form-error">⚠ {pwdErrors.currentPassword}</p>}
-            </div>
+          <form onSubmit={handlePwdSave} className="app-form-compact" noValidate>
+            <div className="form-grid">
+              <div className="form-group form-grid-full">
+                <label className="form-label" htmlFor="currentPassword">
+                  Current Password <span className="required">*</span>
+                </label>
+                <input
+                  id="currentPassword"
+                  type="password"
+                  name="currentPassword"
+                  value={pwdForm.currentPassword}
+                  onChange={handlePwdChange}
+                  className={`form-control ${pwdErrors.currentPassword ? 'error' : ''}`}
+                  autoComplete="current-password"
+                />
+                {pwdErrors.currentPassword && <p className="form-error">⚠ {pwdErrors.currentPassword}</p>}
+              </div>
 
-            <div className="form-row">
               <div className="form-group">
                 <label className="form-label" htmlFor="newPassword">
                   New Password <span className="required">*</span>
@@ -263,7 +263,7 @@ export default function Profile() {
               </div>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div className="form-actions form-actions--flush">
               <button type="submit" className="btn btn-primary" disabled={savingPwd}>
                 {savingPwd ? 'Changing...' : '🔑 Change Password'}
               </button>
