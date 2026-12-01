@@ -1890,3 +1890,137 @@ tbody tr:hover {
         flex-wrap: wrap;
     }
 }
+
+/* =====================================================
+   DASHBOARD LAYOUT - FIXED SIDEBAR, NO TOP NAVBAR
+   ===================================================== */
+
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+    background: var(--gray-100);
+}
+
+/* Main area beside the fixed sidebar */
+.main-content {
+    flex: 1;
+    min-width: 0;
+    min-height: 100vh;
+    margin-left: var(--sidebar-width);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Large white content panel */
+.page-content {
+    flex: 1;
+    width: 100%;
+    max-width: 100%;
+    min-height: calc(100vh - 40px);
+    padding: 26px;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+}
+
+/* Hide the mobile menu button on desktop */
+.mobile-menu-button {
+    display: none;
+}
+
+/* Sidebar stays fixed */
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-width);
+    height: 100vh;
+    overflow-y: auto;
+}
+
+/* Mobile layout */
+@media (max-width: 768px) {
+    .main-content {
+        width: 100%;
+        margin-left: 0;
+        padding: 12px;
+        min-height: 100vh;
+    }
+
+    .page-content {
+        min-height: calc(100vh - 70px);
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    .mobile-menu-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        margin-bottom: 12px;
+        border: 1px solid var(--gray-200);
+        border-radius: 10px;
+        background: #fff;
+        color: var(--gray-700);
+    }
+
+    .sidebar {
+        width: min(280px, 85vw);
+        height: 100vh;
+        z-index: 200;
+    }
+}
+/* =====================================================
+   FULL DARK BACKGROUND WITH WHITE PAGE CARD
+   ===================================================== */
+
+/* Use the same dark background as the sidebar */
+.app-layout {
+    min-height: 100vh;
+    background: var(--gray-900);
+}
+
+/* Keep the main area dark around the page card */
+.main-content {
+    background: var(--gray-900);
+    padding: 20px;
+    margin-left: var(--sidebar-width);
+}
+
+/* Keep the actual page card white */
+.page-content {
+    background: #ffffff;
+    min-height: calc(100vh - 40px);
+    width: 100%;
+    padding: 26px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+}
+
+/* Sidebar uses the same dark colour */
+.sidebar {
+    background: var(--gray-900);
+}
+
+/* Mobile layout */
+@media (max-width: 768px) {
+    .app-layout {
+        background: var(--gray-900);
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: 12px;
+    }
+
+    .page-content {
+        min-height: calc(100vh - 70px);
+        padding: 16px;
+        border-radius: 14px;
+    }
+}
