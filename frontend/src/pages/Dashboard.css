@@ -1804,3 +1804,63 @@
             font-size: 11px;
         }
 }
+
+
+/* ==========================================
+   Calendar Mobile Layout Fix
+========================================== */
+
+@media (max-width: 900px) {
+
+    /* Stack calendar and selected date details */
+    .jd-dashboard .jd-main-grid {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100%;
+        gap: 20px;
+    }
+
+    /* Calendar takes full width */
+    .jd-dashboard .jd-calendar-card {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    /* Details panel moves below calendar */
+    .jd-dashboard .jd-details-card {
+        width: 100%;
+        min-width: 0;
+        min-height: auto;
+        box-sizing: border-box;
+    }
+
+    .jd-dashboard .jd-details-list {
+        width: 100%;
+        max-height: 450px;
+        overflow-y: auto;
+    }
+}
+
+/* Smaller mobile screens */
+@media (max-width: 480px) {
+
+    .jd-dashboard .jd-main-grid {
+        gap: 16px;
+    }
+
+    .jd-dashboard .jd-calendar-card,
+    .jd-dashboard .jd-details-card {
+        padding: 12px;
+    }
+
+    .jd-dashboard .jd-day-cell {
+        min-height: 55px;
+        padding: 3px 2px;
+    }
+
+    .jd-dashboard .jd-calendar-event {
+        font-size: 8px;
+        padding: 3px 2px;
+    }
+}
