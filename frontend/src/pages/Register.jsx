@@ -74,7 +74,7 @@ export default function Register() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
+      <div className="auth-card auth-card--wide">
               <div className="auth-logo">💼</div>
         <h1 className="auth-title">Create your account</h1>
         <p className="auth-subtitle">Start tracking your job applications today</p>
@@ -165,10 +165,13 @@ export default function Register() {
 
         {/* Success banner */}
         {successMsg && (
-          <div className="alert alert-success" style={{ marginTop: '16px' }}>
-            <span>✅ </span>{successMsg}
-            <div style={{ marginTop: '12px' }}>
-              <Link to="/login" className="btn btn-primary btn-sm">Go to Login</Link>
+          <div className="alert alert-success mt-16">
+            <span>✅</span>
+            <div className="alert-content">
+              <span>{successMsg}</span>
+              <div>
+                <Link to="/login" className="btn btn-primary btn-sm">Go to Login</Link>
+              </div>
             </div>
           </div>
         )}

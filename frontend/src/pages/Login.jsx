@@ -106,26 +106,6 @@ export default function Login() {
   // Render UI
   // -----------------------------------------------------------
   return (
-    <>
-      <style>{`
-        .forgot-password-row {
-          display: flex;
-          justify-content: flex-end;
-          margin-top: -10px;
-          margin-bottom: 18px;
-        }
-        .forgot-password-row a {
-          color: #1749b5;
-          font-size: 13px;
-          font-weight: 600;
-          text-decoration: none;
-        }
-        .forgot-password-row a:hover {
-          color: #10398f;
-          text-decoration: underline;
-        }
-      `}</style>
-
       <div className="auth-page">
         <div className="auth-card">
           <div className="auth-logo">💼</div>
@@ -141,17 +121,21 @@ export default function Login() {
 
           {/* Resend verification UI */}
           {showResend && (
-            <div className="alert alert-info mb-3">
-              <p>Your email is not verified. Please verify your email to continue.</p>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={handleResend}
-                disabled={resendLoading}
-              >
-                {resendLoading ? 'Sending...' : 'Resend Verification Email'}
-              </button>
-              {resendMessage && <p className="mt-2">{resendMessage}</p>}
+            <div className="alert alert-info mb-16">
+              <div className="alert-content">
+                <p>Your email is not verified. Please verify your email to continue.</p>
+                <div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleResend}
+                    disabled={resendLoading}
+                  >
+                    {resendLoading ? 'Sending...' : 'Resend Verification Email'}
+                  </button>
+                </div>
+                {resendMessage && <p>{resendMessage}</p>}
+              </div>
             </div>
           )}
 
@@ -220,6 +204,5 @@ export default function Login() {
           </div>
         </div>
       </div>
-    </>
   );
 }

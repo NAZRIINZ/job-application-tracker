@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { LoadingSpinner } from '../components/Layout'
@@ -6,12 +6,14 @@ import JobProgress from '../components/JobProgress'
 import Notifications from '../components/Notifications'
 import API_URL from '../api'
 import './Dashboard.css' 
+import { fetchNotifications,markAllNotificationsRead } from '../components/notificationService'
 import {
     CalendarDays,
     BriefcaseBusiness,
     Users,
     Clock,
-    Heart
+    Heart, Bell,
+    X,
 } from 'lucide-react'
 
 // ------------------------------------------------------------
@@ -93,7 +95,94 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(true)
     const [calendarLoading, setCalendarLoading] = useState(true)
     const [error, setError] = useState('')
+    // Notification states
+    const [showNotificationPanel, setShowNotificationPanel] = useState(false)
+    const [unreadCount, setUnreadCount] = useState(0)
 
+
+    // ----------------------------------------------------------
+    // Notification functionality
+    // ----------------------------------------------------------
+
+    // Fetch unread notification count
+    const loadUnreadCount = useCallback(async () => {
+        try {
+            const notifications = await fetchNotifications()
+
+            const count = notifications.filter(
+                notification => !notification.read
+            ).length
+
+            setUnreadCount(count)
+        } catch (error) {
+            console.error('Notification count error:', error)
+        }
+    }, [])
+
+    // Load unread count and refresh every 30 seconds
+    useEffect(() => {
+        loadUnreadCount()
+
+        const interval = setInterval(() => {
+            loadUnreadCount()
+        }, 30000)
+
+        return () => clearInterval(interval)
+    }, [loadUnreadCount])
+
+    // Handle notification bell click
+    const handleNotificationClick = async () => {
+        // Close dropdown if already open
+        if (showNotificationPanel) {
+            setShowNotificationPanel(false)
+            return
+        }
+
+        // Open dropdown
+        setShowNotificationPanel(true)
+
+        try {
+            // Mark all notifications as read
+            const success = await markAllNotificationsRead()
+
+            if (success) {
+                setUnreadCount(0)
+            } else {
+                loadUnreadCount()
+            }
+        } catch (error) {
+            console.error(
+                'Unable to mark notifications as read:',
+                error
+            )
+
+            loadUnreadCount()
+        }
+    }
+
+    // Close dropdown when clicking outside
+    useEffect(() => {
+        const handleOutsideClick = (event) => {
+            if (
+                notificationRef.current &&
+                !notificationRef.current.contains(event.target)
+            ) {
+                setShowNotificationPanel(false)
+            }
+        }
+
+        document.addEventListener('mousedown', handleOutsideClick)
+
+        return () => {
+            document.removeEventListener(
+                'mousedown',
+                handleOutsideClick
+            )
+        }
+    }, [])
+
+    // Reference for detecting clicks outside the notification dropdown
+    const notificationRef = useRef(null)
     // ----- Period toggle and counts -----
   const [period, setPeriod] = useState('Day'); // Day | Week | Month
   const [periodStats, setPeriodStats] = useState({ total: 0, new: 0 });
@@ -577,9 +666,48 @@ export default function Dashboard() {
                     <p>Here's your job search overview</p>
                 </div>
 
-                {/*<Link to="/jobs/new" className="jd-add-job">*/}
-                {/*    + Add Application*/}
-                {/*</Link>*/}
+
+                <div className="jd-notification-top" ref={notificationRef}>
+                    <button
+                        type="button"
+                        className="jd-notification-bell"
+                        onClick={handleNotificationClick}
+                        aria-label="Notifications"
+                        aria-expanded={showNotificationPanel}
+                    >
+                        <Bell size={21} />
+
+                        {unreadCount > 0 && (
+                            <span className="jd-notification-badge">
+                                {unreadCount > 99 ? '99+' : unreadCount}
+                            </span>
+                        )}
+                    </button>
+
+                    {showNotificationPanel && (
+                        <div className="jd-notification-dropdown">
+
+                            <div className="jd-notification-dropdown-header">
+                                <h3>Notifications</h3>
+
+                                <button
+                                    type="button"
+                                    onClick={() => setShowNotificationPanel(false)}
+                                    aria-label="Close notifications"
+                                >
+                                    <X size={18} />
+                                </button>
+                            </div>
+
+                            <Notifications
+                                showAll={true}
+                                embedded={true}
+                            />
+
+                        </div>
+                    )}
+                </div>
+
             </div>
 
             {error && (

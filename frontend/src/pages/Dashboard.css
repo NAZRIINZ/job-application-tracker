@@ -1031,10 +1031,34 @@
 
 @media (max-width: 600px) {
     .jd-page-header {
+        display: flex;
+        flex-direction: row;
         align-items: flex-start;
-        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
     }
 
+        .jd-page-header > div:first-child {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .jd-page-header h1 {
+            font-size: 23px;
+        }
+
+    .jd-notification-top {
+        flex-shrink: 0;
+        margin-left: auto;
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .jd-notification-bell {
+        width: 40px;
+        height: 40px;
+    }
     .jd-stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -1439,4 +1463,404 @@
             min-height: 40px;
             font-size: 12px;
         }
+}
+
+/* Top notification bell */
+.jd-notification-top {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.jd-notification-bell {
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-radius: 12px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+    .jd-notification-bell:hover {
+        background: rgba(128, 128, 128, 0.12);
+    }
+
+.jd-notification-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 360px;
+    max-width: calc(100vw - 40px);
+    max-height: 450px;
+    overflow-y: auto;
+    z-index: 1000;
+    padding: 16px;
+    border: 1px solid rgba(128, 128, 128, 0.2);
+    border-radius: 14px;
+    background: var(--card-bg, #ffffff);
+    color: inherit;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+}
+
+.jd-notification-dropdown-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+    .jd-notification-dropdown-header h3 {
+        margin: 0;
+        font-size: 15px;
+    }
+
+    .jd-notification-dropdown-header button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+    }
+
+@media (max-width: 600px) {
+    .jd-notification-dropdown {
+        right: -5px;
+        width: 320px;
+    }
+}
+
+/* Notification bell wrapper */
+.jd-notification-top {
+    position: relative;
+}
+
+/* Notification bell */
+.jd-notification-bell {
+    position: relative;
+    cursor: pointer;
+}
+
+/* Unread notification count */
+.jd-notification-badge {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #ef4444;
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    border-radius: 50px;
+    border: 2px solid white;
+    line-height: 1;
+}
+
+/* ==========================================
+   Clean Dashboard Notification Dropdown
+========================================== */
+
+/* Dropdown positioning */
+.jd-notification-top {
+    position: relative;
+    z-index: 1001;
+}
+
+.jd-notification-dropdown {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: 0;
+    width: 390px;
+    max-width: calc(100vw - 24px);
+    max-height: 440px;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    overflow: hidden;
+    background: #ffffff;
+    color: #172b4d;
+    border: 1px solid #e5eaf2;
+    border-radius: 16px;
+    box-shadow: 0 12px 35px rgba(25, 45, 80, 0.14);
+    box-sizing: border-box;
+    z-index: 1001;
+}
+
+/* Dropdown heading */
+.jd-notification-dropdown-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 2px 2px 13px;
+    margin: 0 0 10px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+    .jd-notification-dropdown-header h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 750;
+        color: #172b4d;
+    }
+
+    .jd-notification-dropdown-header button {
+        width: 30px;
+        height: 30px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: none;
+        border-radius: 7px;
+        background: transparent;
+        color: #64748b;
+        cursor: pointer;
+    }
+
+        .jd-notification-dropdown-header button:hover {
+            background: #f1f5f9;
+            color: #172b4d;
+        }
+
+/* Remove nested notification card */
+.jd-notification-dropdown .card.notifications {
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+/* Notification list */
+.jd-notification-dropdown .list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: 340px;
+    min-height: 0;
+    margin: 0 !important;
+    padding: 0 5px 0 0 !important;
+    list-style: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+}
+
+/* Individual notification */
+.jd-notification-dropdown .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+    padding: 16px 8px;
+    margin: 0;
+    border-bottom: 1px solid #edf0f5;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+    .jd-notification-dropdown .item:last-child {
+        border-bottom: none;
+    }
+
+    /* Notification icon */
+    .jd-notification-dropdown .item .icon {
+        width: 46px;
+        height: 46px;
+        min-width: 46px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 13px;
+        background: #edf7fc;
+        color: #1594bd;
+    }
+
+/* Notification content */
+.jd-notification-dropdown .content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+    .jd-notification-dropdown .content .title {
+        display: block;
+        font-size: 13px;
+        line-height: 1.5;
+        font-weight: 750;
+        color: #263b5c;
+        overflow-wrap: anywhere;
+    }
+
+    .jd-notification-dropdown .content .detail {
+        display: block;
+        font-size: 12px;
+        line-height: 1.6;
+        font-weight: 400;
+        color: #718096;
+        overflow-wrap: anywhere;
+    }
+
+/* Notification time */
+.jd-notification-dropdown .item .time {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding-top: 3px;
+    font-size: 11px;
+    color: #94a0b2;
+}
+
+/* Unread notification */
+.jd-notification-dropdown .item.unread {
+    background: #f8fbff;
+}
+
+/* Empty notification state */
+.jd-notification-dropdown .empty-notifications {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 35px 15px;
+    color: #94a3b8;
+    text-align: center;
+}
+
+    .jd-notification-dropdown .empty-notifications p {
+        margin: 0;
+        font-size: 13px;
+    }
+
+/* Clean scrollbar */
+.jd-notification-dropdown .list::-webkit-scrollbar {
+    width: 5px;
+}
+
+.jd-notification-dropdown .list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.jd-notification-dropdown .list::-webkit-scrollbar-thumb {
+    background: #d5dce7;
+    border-radius: 10px;
+}
+
+    .jd-notification-dropdown .list::-webkit-scrollbar-thumb:hover {
+        background: #aab7ca;
+    }
+
+/* Mobile dropdown */
+@media (max-width: 600px) {
+    .jd-notification-dropdown {
+        right: -5px;
+        width: min(360px, calc(100vw - 24px));
+        max-height: 420px;
+        padding: 13px;
+    }
+
+        .jd-notification-dropdown .list {
+            max-height: 330px;
+        }
+
+        .jd-notification-dropdown .item {
+            gap: 9px;
+            padding: 13px 5px;
+        }
+
+            .jd-notification-dropdown .item .icon {
+                width: 40px;
+                height: 40px;
+                min-width: 40px;
+            }
+
+        .jd-notification-dropdown .content .title {
+            font-size: 12px;
+        }
+
+        .jd-notification-dropdown .content .detail {
+            font-size: 11px;
+        }
+}
+
+
+/* ==========================================
+   Calendar Mobile Layout Fix
+========================================== */
+
+@media (max-width: 900px) {
+
+    /* Stack calendar and selected date details */
+    .jd-dashboard .jd-main-grid {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        width: 100%;
+        gap: 20px;
+    }
+
+    /* Calendar takes full width */
+    .jd-dashboard .jd-calendar-card {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    /* Details panel moves below calendar */
+    .jd-dashboard .jd-details-card {
+        width: 100%;
+        min-width: 0;
+        min-height: auto;
+        box-sizing: border-box;
+    }
+
+    .jd-dashboard .jd-details-list {
+        width: 100%;
+        max-height: 450px;
+        overflow-y: auto;
+    }
+}
+
+/* Smaller mobile screens */
+@media (max-width: 480px) {
+
+    .jd-dashboard .jd-main-grid {
+        gap: 16px;
+    }
+
+    .jd-dashboard .jd-calendar-card,
+    .jd-dashboard .jd-details-card {
+        padding: 12px;
+    }
+
+    .jd-dashboard .jd-day-cell {
+        min-height: 55px;
+        padding: 3px 2px;
+    }
+
+    .jd-dashboard .jd-calendar-event {
+        font-size: 8px;
+        padding: 3px 2px;
+    }
 }

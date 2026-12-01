@@ -194,124 +194,9 @@ function Sidebar({ isOpen, onClose }) {
 }
 
 
-// Top Navbar
-function Navbar({ onMenuToggle }) {
-    const { user } = useAuth();
 
-    const [showNotifications, setShowNotifications] = useState(false);
-    const [unreadCount, setUnreadCount] = useState(0);
 
-    // Fetch the actual unread notification count
-    const loadUnreadCount = useCallback(async () => {
-        const notifications = await fetchNotifications();
-
-        const count = notifications.filter(
-            notification => !notification.read
-        ).length;
-
-        setUnreadCount(count);
-    }, []);
-
-    // Load notifications when Navbar mounts.
-    // Refresh every 30 seconds to check for new notifications.
-    useEffect(() => {
-        loadUnreadCount();
-
-        const interval = setInterval(() => {
-            loadUnreadCount();
-        }, 30000);
-
-        return () => clearInterval(interval);
-    }, [loadUnreadCount]);
-
-    // Open notification panel and mark notifications as read
-    const handleNotificationClick = async () => {
-        if (showNotifications) {
-            setShowNotifications(false);
-            return;
-        }
-
-        // Open the panel
-        setShowNotifications(true);
-
-        // Mark notifications as read in the database
-        const success = await markAllNotificationsRead();
-
-        if (success) {
-            setUnreadCount(0);
-        }
-    };
-
-    const initials = user?.name
-        ? user.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-        : 'U';
-
-    const greeting = (() => {
-        const hour = new Date().getHours();
-
-        if (hour < 12) return 'Good morning';
-        if (hour < 18) return 'Good afternoon';
-        return 'Good evening';
-    })();
-
-    return (
-        <header className="navbar">
-            <div className="navbar-left">
-                <button
-                    className="menu-toggle"
-                    onClick={onMenuToggle}
-                    aria-label="Toggle menu"
-                >
-                    <Menu size={22} />
-                </button>
-
-                <div className="greeting-block">
-                    <span className="greeting-text">
-                        {greeting},&nbsp;
-                    </span>
-                    <span className="greeting-name">
-                        {user?.name?.split(' ')[0] || 'User'}!
-                    </span>
-                </div>
-            </div>
-
-            <div className="navbar-right">
-                <div className="notification-wrapper">
-                    <button
-                        className="notification-btn"
-                        onClick={handleNotificationClick}
-                        aria-label="Notifications"
-                    >
-                        <Bell size={20} color="#0EA5E9" />
-
-                        {unreadCount > 0 && (
-                            <span className="notif-badge" aria-label="unread count">
-                                {unreadCount}
-                            </span>
-                        )}
-                    </button>
-
-                    {showNotifications && (
-                        <div className="notification-dropdown">
-                            <Notifications
-                               
-                            />
-                        </div>
-                    )}
-                </div>
-
-                <div className="navbar-user">
-                    <div className="user-avatar">{initials}</div>
-                    <span className="navbar-username">
-                        {user?.name?.split(' ')[0] || user?.name}
-                    </span>
-                </div>
-            </div>
-        </header>
-    );
-}
-
-// Main Layout
+// Main Layout - No top navbar
 export default function Layout({ children }) {
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -323,15 +208,21 @@ export default function Layout({ children }) {
             />
 
             <div className="main-content">
-                <Navbar
-                    onMenuToggle={() =>
-                        setSidebarOpen(prev => !prev)
-                    }
-                />
 
+                {/* Mobile sidebar button only */}
+                <button
+                    className="mobile-menu-button"
+                    onClick={() => setSidebarOpen(true)}
+                    aria-label="Open menu"
+                >
+                    <Menu size={22} />
+                </button>
+
+                {/* Page content */}
                 <main className="page-content">
                     {children}
                 </main>
+
             </div>
         </div>
     );

@@ -6,7 +6,8 @@ import { fetchNotifications } from './notificationService';
 
 export default function Notifications({
     showAll = true,
-    maxItems = null
+    maxItems = null,
+    embedded = false
 }) {
     const [notifications, setNotifications] = useState([]);
 
@@ -77,13 +78,15 @@ export default function Notifications({
         <section className="card notifications">
 
             {/* Header */}
-            <div className="card-header">
-                <div className="title-left">
-                    <Bell size={21} />
-                    <h3>Notifications</h3>
+          
+            {!embedded && (
+                <div className="card-header">
+                    <div className="title-left">
+                        <Bell size={21} />
+                        <h3>Notifications</h3>
+                    </div>
                 </div>
-            </div>
-
+            )}
             {/* Notification list */}
             <ul className="list">
                 {filtered.length > 0 ? (
