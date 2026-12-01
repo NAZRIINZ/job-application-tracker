@@ -66,7 +66,7 @@ export default function Profile() {
 
       if (data.success) {
         updateUser(profileForm)
-        setProfileMsg({ type: 'success', text: '✅ Profile updated successfully!' })
+        setProfileMsg({ type: 'success', text: ' Profile updated successfully!' })
       } else {
         setProfileMsg({ type: 'danger', text: data.message || 'Update failed.' })
       }
@@ -115,7 +115,7 @@ export default function Profile() {
       const data = await res.json()
 
       if (data.success) {
-        setPwdMsg({ type: 'success', text: '✅ Password changed successfully!' })
+        setPwdMsg({ type: 'success', text: ' Password changed successfully!' })
         setPwdForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
       } else {
         setPwdMsg({ type: 'danger', text: data.message || 'Password change failed.' })
@@ -128,7 +128,7 @@ export default function Profile() {
   }
 
   return (
-    <div>
+    <div className="page-container profile-page">
       <div className="page-header">
         <div>
           <h1 className="page-title">Profile Settings</h1>
@@ -139,7 +139,7 @@ export default function Profile() {
       {/* Profile Info */}
       <div className="card form-card mb-24">
         <div className="card-header form-card-header">
-          <h2 className="card-title">👤 Account Information</h2>
+          <h2 className="card-title"> Account Information</h2>
         </div>
         <div className="card-body form-card-body">
           {/* Avatar + Name banner */}
@@ -192,7 +192,7 @@ export default function Profile() {
 
             <div className="form-actions form-actions--flush">
               <button type="submit" className="btn btn-primary" disabled={savingProfile}>
-                {savingProfile ? 'Saving...' : '💾 Update Profile'}
+                {savingProfile ? 'Saving...' : ' Update Profile'}
               </button>
             </div>
           </form>
@@ -202,7 +202,7 @@ export default function Profile() {
       {/* Change Password */}
       <div className="card form-card mb-24">
         <div className="card-header form-card-header">
-          <h2 className="card-title">🔒 Change Password</h2>
+          <h2 className="card-title"> Change Password</h2>
         </div>
         <div className="card-body form-card-body">
           {pwdMsg.text && (
@@ -265,7 +265,7 @@ export default function Profile() {
 
             <div className="form-actions form-actions--flush">
               <button type="submit" className="btn btn-primary" disabled={savingPwd}>
-                {savingPwd ? 'Changing...' : '🔑 Change Password'}
+                {savingPwd ? 'Changing...' : ' Change Password'}
               </button>
             </div>
           </form>
