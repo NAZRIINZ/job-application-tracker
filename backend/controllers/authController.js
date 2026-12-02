@@ -13,6 +13,26 @@ const { sendWelcomeEmail, sendVerificationEmail, sendPasswordResetEmail } = requ
 // Simple in-memory cooldown map for resend verification emails
 const resendCooldown = {};
 
+//const DEPLOYED_FRONTEND_URL = 'https://job-application-tracker-1-twej.onrender.com';
+
+//function getFrontendUrl() {
+//  const configured = (process.env.FRONTEND_URL || '').trim().replace(/\/+$/, '');
+//  if (!configured) {
+//    return DEPLOYED_FRONTEND_URL;
+//  }
+//  if (/^https?:\/\/localhost(?::\d+)?$/i.test(configured)) {
+//    return DEPLOYED_FRONTEND_URL;
+//  }
+//  return configured;
+//}
+
+// Frontend URL used to generate email verification links.
+// Local and deployed URLs are configured through environment variables.
+function getFrontendUrl() {
+    return (process.env.FRONTEND_URL || 'http://localhost:5173')
+        .trim()
+        .replace(/\/+$/, '');
+}
 // ============================================================
 // REGISTER - POST /api/auth/register
 // Creates a new user account and sends verification email
@@ -64,7 +84,8 @@ async function register(req, res) {
 
     // Create an unverified account
     const [result] = await pool.execute(
-      `INSERT INTO Users (name, email, password, email_verified)\n        VALUES (?, ?, ?, 0)`,
+      `INSERT INTO Users (name, email, password, email_verified)
+       VALUES (?, ?, ?, 0)`,
       [name.trim(), normalizedEmail, hashedPassword]
     );
 
@@ -81,13 +102,14 @@ async function register(req, res) {
 
     // Store token with a 24‑hour expiry
     await pool.execute(
-      `INSERT INTO emailverificationtokens (user_id, token, expires_at)\n        VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))`,
+      `INSERT INTO emailverificationtokens (user_id, token, expires_at)
+       VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 24 HOUR))`,
       [newUserId, hashedToken]
     );
 
-    // Build verification link
-    const frontendURL = process.env.FRONTEND_URL || 'http://localhost:5173';
-    const verificationLink = `${frontendURL}/verify-email?token=${verificationToken}`;
+    // Build verification link using deployed frontend URL
+    const frontendURL = getFrontendUrl();
+    const verificationLink = `${frontendURL}/verify-email?token=${encodeURIComponent(verificationToken)}`;
 
     // Send verification email
     const emailSent = await sendVerificationEmail(
@@ -125,59 +147,93 @@ async function register(req, res) {
 // ============================================================
 async function verifyEmail(req, res) {
   try {
-    const { token } = req.query;
+    const rawToken = typeof req.query.token === 'string' ? req.query.token.trim() : '';
 
-    if (!token) {
+    if (!rawToken) {
       return res.status(400).json({
         success: false,
-        message: 'Verification token is missing.',
+        code: 'MISSING_TOKEN',
+        message: 'Invalid verification link. Token is missing.',
       });
     }
 
     const pool = getPool();
 
     // Hash the token received from the email link
-    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+    const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
 
-    // Find a valid, non‑expired verification token
+    // Look up token along with user's current verification state and expiry status
     const [tokens] = await pool.execute(
-      `SELECT evt.id, evt.user_id\n        FROM emailverificationtokens evt\n        WHERE evt.token = ? AND evt.expires_at > NOW()`,
+      `SELECT evt.id, evt.user_id, u.email_verified,
+              (evt.expires_at <= NOW()) AS is_expired
+        FROM emailverificationtokens evt
+        INNER JOIN Users u ON u.id = evt.user_id
+        WHERE evt.token = ?`,
       [hashedToken]
     );
 
     if (tokens.length === 0) {
       return res.status(400).json({
         success: false,
-        message: 'This verification link is invalid or has expired.',
+        code: 'INVALID_TOKEN',
+        message: 'Invalid verification link. It may have already been used or does not exist.',
       });
     }
 
     const verificationRecord = tokens[0];
 
+    if (Number(verificationRecord.email_verified) === 1) {
+      await pool.execute('DELETE FROM emailverificationtokens WHERE id = ?', [verificationRecord.id]);
+      return res.json({
+        success: true,
+        code: 'ALREADY_VERIFIED',
+        message: 'Email verified successfully! You can now log in.',
+      });
+    }
+
+    if (Number(verificationRecord.is_expired) === 1) {
+      await pool.execute('DELETE FROM emailverificationtokens WHERE id = ?', [verificationRecord.id]);
+      return res.status(400).json({
+        success: false,
+        code: 'EXPIRED_TOKEN',
+        message: 'This verification link has expired. Please request a new verification email.',
+      });
+    }
+
+    // Invalidate token first so concurrent requests cannot trigger duplicate activation emails
+    const [deleteResult] = await pool.execute(
+      'DELETE FROM emailverificationtokens WHERE id = ?',
+      [verificationRecord.id]
+    );
+
     // Activate the user account
     await pool.execute('UPDATE Users SET email_verified = 1 WHERE id = ?', [verificationRecord.user_id]);
 
-    // Delete the token so it cannot be reused
-    await pool.execute('DELETE FROM emailverificationtokens WHERE id = ?', [verificationRecord.id]);
-
-    // Send welcome email after successful verification
-    const [users] = await pool.execute('SELECT id, name, email FROM Users WHERE id = ?', [verificationRecord.user_id]);
-    if (users.length > 0) {
-      const user = users[0];
-      sendWelcomeEmail(user.email, user.name).catch(err => {
-        console.error('Welcome email error:', err.message);
-      });
+    // Send welcome email once after successful verification
+    if (deleteResult.affectedRows > 0) {
+      const [users] = await pool.execute(
+        'SELECT id, name, email FROM Users WHERE id = ?',
+        [verificationRecord.user_id]
+      );
+      if (users.length > 0) {
+        const user = users[0];
+        sendWelcomeEmail(user.email, user.name).catch(err => {
+          console.error('Welcome email error:', err.message);
+        });
+      }
     }
 
     return res.json({
       success: true,
+      code: 'VERIFIED',
       message: 'Email verified successfully! You can now log in.',
     });
   } catch (err) {
     console.error('VerifyEmail error:', err.message);
     return res.status(500).json({
       success: false,
-      message: 'Server error while verifying your email.',
+      code: 'SERVER_ERROR',
+      message: 'Verification failed due to a server error. Please try again later.',
     });
   }
 }
@@ -225,8 +281,8 @@ async function resendVerificationEmail(req, res) {
       [user.id, hashedToken]
     );
 
-    const frontendURL = process.env.FRONTEND_URL || 'http://localhost:5173';
-    const verificationLink = `${frontendURL}/verify-email?token=${verificationToken}`;
+    const frontendURL = getFrontendUrl();
+    const verificationLink = `${frontendURL}/verify-email?token=${encodeURIComponent(verificationToken)}`;
 
     const emailSent = await sendVerificationEmail(normalizedEmail, user.name, verificationLink);
     if (!emailSent) {

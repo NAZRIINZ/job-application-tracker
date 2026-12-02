@@ -410,21 +410,60 @@ export default function CalendarPage() {
                     onClick={() => selectDate(day.key)}
                   >
                     <span className="jd-day-number">{day.date.getDate()}</span>
-                    <div className="jd-day-events">
-                      {day.events.slice(0, 3).map(event => (
-                        <span
-                          key={event.id}
-                          className={`jd-calendar-event ${event.type}`}
-                          title={`${event.title} - ${event.subtitle}`}
-                              onClick={e => {e.stopPropagation();selectDate(event.date);}}
-                        >
-                          {event.title}
-                        </span>
-                      ))}
-                      {day.events.length > 3 && (
-                        <small>+{day.events.length - 3} more</small>
-                      )}
-                    </div>
+
+                        <div className="jd-day-events">
+
+
+                            {day.events.slice(0, 3).map(event => {
+                                const status = String(
+                                    event.status || event.details?.status || ''
+                                ).toLowerCase().trim();
+
+                                let statusClass = 'status-default';
+
+                                // Follow-up event - Yellow
+                                if (event.type === 'followup') {
+                                    statusClass = 'status-followup';
+                                }
+                                // Saved Jobs - Grey
+                                else if (event.type === 'wishlist' || status === 'wishlist') {
+                                    statusClass = 'status-wishlist';
+                                }
+                                // Applied - Violet
+                                else if (status === 'applied') {
+                                    statusClass = 'status-applied';
+                                }
+                                // Interview - Blue
+                                else if (status === 'interview' || event.type === 'interview') {
+                                    statusClass = 'status-interview';
+                                }
+                                // Offer Received - Green
+                                else if (status === 'offer received') {
+                                    statusClass = 'status-offer-received';
+                                }
+                                // Rejected - Red
+                                else if (status === 'rejected') {
+                                    statusClass = 'status-rejected';
+                                }
+
+                                return (
+                                    <span
+                                        key={event.id}
+                                        className={`jd-calendar-event ${event.type} ${statusClass}`}
+                                        title={`${event.title} - ${event.subtitle}`}
+                                    >
+                                        {event.title}
+                                    </span>
+                                );
+                            })}
+
+
+
+                            {day.events.length > 3 && (
+                                <small>+{day.events.length - 3} more</small>
+                            )}
+                        </div>
+
                   </button>
                 ))}
               </div>
@@ -600,16 +639,14 @@ function EventDetails({
                                     )
                                 }
                             >
-                                {STATUS_OPTIONS
-                                    .filter(option => option.value !== 'Wishlist')
-                                    .map(option => (
-                                        <option
-                                            key={option.value}
-                                            value={option.value}
-                                        >
-                                            {option.label}
-                                        </option>
-                                    ))}
+                                {STATUS_OPTIONS.map(option => (
+                                    <option
+                                        key={option.value}
+                                        value={option.value}
+                                    >
+                                        {option.label}
+                                    </option>
+                                ))}
                             </select>
 
                             {statusSaving && (

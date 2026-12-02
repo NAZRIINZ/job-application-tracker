@@ -1,70 +1,162 @@
-
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import API_URL from '../api';
 
-export default function VerifyEmail() {
-    const [searchParams] = useSearchParams();
-    const [message, setMessage] = useState('Verifying your email...');
-    const [success, setSuccess] = useState(false);
+// In-memory map deduplicates simultaneous requests (e.g. React 18 StrictMode double-effect)
+// without touching localStorage, sessionStorage, or cookies.
+const inFlightVerifications = new Map();
 
-    useEffect(() => {
-        const token = searchParams.get('token');
+function requestEmailVerification(token) {
+    if (inFlightVerifications.has(token)) {
+        return inFlightVerifications.get(token);
+    }
 
-        if (!token) {
-            setMessage('Invalid verification link. Token is missing.');
-            return;
+    const requestPromise = (async () => {
+        const response = await fetch(
+            `${API_URL}/api/auth/verify-email?token=${encodeURIComponent(token)}`,
+            {
+                method: 'GET',
+                headers: {
+                    Accept: 'application/json',
+                },
+            }
+        );
+
+        const responseText = await response.text();
+        let data = {};
+
+        try {
+            data = responseText ? JSON.parse(responseText) : {};
+        } catch {
+            return {
+                ok: false,
+                status: 'error',
+                message: 'The verification server returned an unexpected response. Please try again later.',
+            };
         }
 
-        const verifyEmail = async () => {
-            try {
-                const response = await fetch(
-                    `${API_URL}/api/auth/verify-email?token=${encodeURIComponent(token)}`
-                );
+        if (response.ok && data.success) {
+            return {
+                ok: true,
+                status: 'success',
+                message: data.message || 'Email verified successfully! You can now log in.',
+            };
+        }
 
-                const responseText = await response.text();
+        const failureStatus =
+            data.code === 'EXPIRED_TOKEN'
+                ? 'expired'
+                : data.code === 'INVALID_TOKEN' || data.code === 'MISSING_TOKEN'
+                    ? 'invalid'
+                    : 'error';
 
-                let data = {};
-
-                try {
-                    data = responseText ? JSON.parse(responseText) : {};
-                } catch {
-                    throw new Error('The server returned an invalid response.');
-                }
-
-                if (!response.ok) {
-                    throw new Error(
-                        data.message || `Verification failed (${response.status}).`
-                    );
-                }
-
-                setSuccess(true);
-                setMessage(
-                    data.message || 'Your email has been verified successfully!'
-                );
-
-            } catch (error) {
-                console.error('Email verification error:', error);
-                setMessage(error.message || 'Unable to verify your email.');
-            }
+        return {
+            ok: false,
+            status: failureStatus,
+            message: data.message || `Verification failed (${response.status}).`,
         };
+    })().finally(() => {
+        inFlightVerifications.delete(token);
+    });
 
-        verifyEmail();
+    inFlightVerifications.set(token, requestPromise);
+    return requestPromise;
+}
+
+export default function VerifyEmail() {
+    const [searchParams] = useSearchParams();
+    const [status, setStatus] = useState('verifying');
+    const [message, setMessage] = useState('Verifying your email address...');
+
+    useEffect(() => {
+        let isActive = true;
+        const rawToken = searchParams.get('token');
+        const token = rawToken ? rawToken.trim() : '';
+
+        if (!token) {
+            setStatus('invalid');
+            setMessage('Invalid verification link. Token is missing.');
+            return () => {
+                isActive = false;
+            };
+        }
+
+        setStatus('verifying');
+        setMessage('Verifying your email address...');
+
+        requestEmailVerification(token)
+            .then((result) => {
+                if (!isActive) return;
+                setStatus(result.status);
+                setMessage(result.message);
+            })
+            .catch(() => {
+                if (!isActive) return;
+                setStatus('error');
+                setMessage('Unable to connect to the verification server. Please check your connection and try again.');
+            });
+
+        return () => {
+            isActive = false;
+        };
     }, [searchParams]);
 
+    const headingByStatus = {
+        verifying: 'Email Verification',
+        success: 'Email Verified!',
+        expired: 'Verification Link Expired',
+        invalid: 'Invalid Verification Link',
+        error: 'Verification Failed',
+    };
+
+    const alertClass =
+        status === 'success'
+            ? 'alert alert-success'
+            : status === 'verifying'
+                ? 'alert alert-info'
+                : 'alert alert-danger';
+
     return (
-        <div className="verify-email-page">
-            <h2>
-                {success ? 'Email Verified!' : 'Email Verification'}
-            </h2>
+        <div className="auth-page">
+            <div className="auth-card">
+                <div className="auth-logo">
+                    <div className="auth-logo-icon">💼</div>
+                    <div className="auth-logo-text">JobTracker</div>
+                </div>
 
-            <p>{message}</p>
+                <h2 className="auth-title">{headingByStatus[status]}</h2>
+                <p className="auth-subtitle">
+                    {status === 'verifying'
+                        ? 'Please wait while we confirm your email address.'
+                        : status === 'success'
+                            ? 'Your account is now active.'
+                            : 'We could not complete your email verification.'}
+                </p>
 
-            {success && (
-                <Link to="/login">
-                    Go to Login
-                </Link>
-            )}
+                {status === 'verifying' && (
+                    <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+                        <div className="spinner" />
+                    </div>
+                )}
+
+                <div className={alertClass} role="status">
+                    <span>{message}</span>
+                </div>
+
+                {status === 'success' && (
+                    <Link to="/login" className="btn btn-primary btn-full btn-lg">
+                        Go to Login
+                    </Link>
+                )}
+
+                {(status === 'expired' || status === 'invalid' || status === 'error') && (
+                    <div className="auth-footer">
+                        <Link to="/login" className="btn btn-secondary btn-full">
+                            Back to Login
+                        </Link>
+                    </div>
+                )}
+            </div>
         </div>
     );
 }

@@ -36,12 +36,17 @@ const { startReminderScheduler, checkAndSendReminders } = require('./services/re
 const app = express();
 // Configure CORS to allow requests from the frontend
 
-const allowedOrigins = [
+const normalizedEnvFrontendUrl = process.env.FRONTEND_URL
+    ? process.env.FRONTEND_URL.trim().replace(/\/+$/, '')
+    : null;
+
+const allowedOrigins = Array.from(new Set([
     'http://localhost:5173',
     'http://localhost:3000',
     'http://localhost:4173',
-    process.env.FRONTEND_URL,
-].filter(Boolean);
+    'https://job-application-tracker-1-twej.onrender.com',
+    normalizedEnvFrontendUrl,
+].filter(Boolean)));
 
 app.use(cors({
     origin: allowedOrigins,
