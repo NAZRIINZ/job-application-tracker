@@ -37,6 +37,7 @@ export default defineConfig({
     ],
 
     server: {
+        host: '0.0.0.0',  // Allow access from other devices on the same Wi-Fi
         port: 5173,
 
         // Proxy API requests to the backend during development
