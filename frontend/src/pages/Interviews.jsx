@@ -20,24 +20,19 @@ import {
   AlertTriangle,
   ArrowLeft,
   CalendarDays,
-  CalendarPlus,
-  Clock,
+  ExternalLink,
   List,
-  Mail,
-  MapPin,
   Pencil,
   Trash2,
-  User,
-  Video,
 } from 'lucide-react';
 import './Interviews.css';
 
 const RESULT_BADGE_MAP = {
-  Scheduled: 'interview-result-badge interview-result-scheduled',
-  Completed: 'interview-result-badge interview-result-completed',
-  Passed: 'interview-result-badge interview-result-passed',
-  Failed: 'interview-result-badge interview-result-failed',
-  Cancelled: 'interview-result-badge interview-result-cancelled',
+  Scheduled: 'badge badge-applied',
+  Completed: 'badge badge-wishlist',
+  Passed: 'badge badge-offer',
+  Failed: 'badge badge-rejected',
+  Cancelled: 'badge badge-interview',
 };
 
 export default function Interviews() {
@@ -48,9 +43,10 @@ export default function Interviews() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  // View mode & filter
+  // View mode & filters (aligned with My Applications)
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'calendar'
-  const [resultFilter, setResultFilter] = useState('All');
+  const [search, setSearch] = useState('');
+  const [resultFilter, setResultFilter] = useState('');
 
   // Form state
   const [showForm, setShowForm] = useState(false);
@@ -258,75 +254,128 @@ export default function Interviews() {
     );
   }
 
-  const filteredInterviews =
-    resultFilter === 'All'
-      ? interviews
-      : interviews.filter(i => (i.result || 'Scheduled') === resultFilter);
+  const normalizedSearch = search.trim().toLowerCase();
+  const filteredInterviews = interviews.filter(interview => {
+    const matchesResult = !resultFilter || (interview.result || 'Scheduled') === resultFilter;
+    if (!matchesResult) return false;
+    if (!normalizedSearch) return true;
+
+    const parsed = parseInterviewToForm(interview);
+    const job = jobs.find(j => String(j.id) === String(interview.job_id));
+    const company = (interview.company_name || job?.company_name || '').toLowerCase();
+    const position = (interview.job_title || job?.job_title || '').toLowerCase();
+    const interviewer = (parsed.interviewer_name || '').toLowerCase();
+    const type = (parsed.interview_type || '').toLowerCase();
+
+    return (
+      company.includes(normalizedSearch) ||
+      position.includes(normalizedSearch) ||
+      interviewer.includes(normalizedSearch) ||
+      type.includes(normalizedSearch)
+    );
+  });
+
+  const hasFilters = Boolean(search.trim() || resultFilter);
 
   return (
     <div className="page-container">
+      {/* Page header — aligned with My Applications */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Interviews</h1>
           <p className="page-subtitle">
-            {interviews.length} scheduled round{interviews.length !== 1 ? 's' : ''}
+            {interviews.length} total interview{interviews.length !== 1 ? 's' : ''}
           </p>
         </div>
 
-        <button className="btn btn-primary" onClick={() => openAddForm()}>
-          <CalendarPlus size={16} />
-          <span>Schedule Interview</span>
-        </button>
+        <div className="interviews-header-actions">
+          <div className="interviews-view-toggle" role="tablist" aria-label="Interview view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'list'}
+              className={`interviews-view-btn ${viewMode === 'list' ? 'active' : ''}`}
+              onClick={() => setViewMode('list')}
+            >
+              <List size={15} />
+              <span>List View</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={viewMode === 'calendar'}
+              className={`interviews-view-btn ${viewMode === 'calendar' ? 'active' : ''}`}
+              onClick={() => setViewMode('calendar')}
+            >
+              <CalendarDays size={15} />
+              <span>Calendar View</span>
+            </button>
+          </div>
+
+          <button className="btn btn-primary" onClick={() => openAddForm()}>
+            + Schedule Interview
+          </button>
+        </div>
       </div>
 
+      {/* Search and filters — matching My Applications */}
+      {viewMode === 'list' && (
+        <div className="card mb-16">
+          <div className="card-body" style={{ padding: '16px 20px' }}>
+            <div className="filters-bar">
+              <div className="search-box">
+                <span className="search-icon">🔍</span>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Search by company, position, type, or interviewer..."
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                />
+              </div>
+
+              <div className="filter-select">
+                <select
+                  className="form-control"
+                  value={resultFilter}
+                  onChange={e => setResultFilter(e.target.value)}
+                  aria-label="Filter by interview status"
+                >
+                  <option value="">All Statuses</option>
+                  {INTERVIEW_RESULTS.map(status => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {hasFilters && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setSearch('');
+                    setResultFilter('');
+                  }}
+                >
+                  ✕ Clear
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Error state */}
       {error && (
         <div className="alert alert-danger" role="alert">
-          <AlertTriangle size={16} />
+          <AlertTriangle size={15} style={{ verticalAlign: 'middle' }} />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Toolbar: View Toggle & Result Filter */}
-      <div className="interviews-toolbar">
-        <div className="interviews-view-toggle" role="tablist" aria-label="Interview view">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'list'}
-            className={`interviews-view-btn ${viewMode === 'list' ? 'active' : ''}`}
-            onClick={() => setViewMode('list')}
-          >
-            <List size={15} />
-            <span>List View</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={viewMode === 'calendar'}
-            className={`interviews-view-btn ${viewMode === 'calendar' ? 'active' : ''}`}
-            onClick={() => setViewMode('calendar')}
-          >
-            <CalendarDays size={15} />
-            <span>Calendar View</span>
-          </button>
-        </div>
-
-        {viewMode === 'list' && (
-          <div className="interviews-filter-pills">
-            {['All', ...INTERVIEW_RESULTS].map(status => (
-              <button
-                key={status}
-                type="button"
-                className={`interviews-filter-pill ${resultFilter === status ? 'active' : ''}`}
-                onClick={() => setResultFilter(status)}
-              >
-                {status}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
+      {/* Content */}
       {viewMode === 'calendar' ? (
         <InterviewCalendar
           events={interviewEvents}
@@ -334,141 +383,152 @@ export default function Interviews() {
           onDateClick={handleDateClick}
         />
       ) : filteredInterviews.length === 0 ? (
-        <div className="card">
+        <div className="card jobs-empty-card">
           <div className="empty-state">
-            <div className="empty-icon">📅</div>
+            <div className="empty-icon">{hasFilters ? '🔍' : '📅'}</div>
             <p className="empty-title">
-              {resultFilter === 'All'
-                ? 'No interviews scheduled yet'
-                : `No ${resultFilter.toLowerCase()} interviews`}
+              {hasFilters ? 'No matching interviews' : 'No interviews yet'}
             </p>
             <p className="empty-desc">
-              {resultFilter === 'All'
-                ? 'Schedule an interview round to track dates, interviewers, and notes.'
-                : 'Try selecting a different status filter or schedule a new interview.'}
+              {hasFilters
+                ? 'Try adjusting your search or status filter'
+                : 'Start by scheduling your first interview round'}
             </p>
-            {resultFilter === 'All' && (
+            {!hasFilters && (
               <button className="btn btn-primary" onClick={() => openAddForm()}>
-                <CalendarPlus size={16} />
-                <span>Schedule First Interview</span>
+                Schedule First Interview
               </button>
             )}
           </div>
         </div>
       ) : (
-        <div className="interviews-list">
-          {filteredInterviews.map(interview => {
-            const parsed = parseInterviewToForm(interview);
-            const job = jobs.find(j => String(j.id) === String(interview.job_id));
-            const company = interview.company_name || job?.company_name || 'Company';
-            const position = interview.job_title || job?.job_title || 'Position';
-            const startLabel = formatInterviewTime(parsed.start_time);
-            const endLabel = formatInterviewTime(parsed.end_time);
-            const timeRange =
-              startLabel && endLabel
-                ? `${startLabel} – ${endLabel}`
-                : startLabel || 'Time not set';
-            const isUrl = isHttpUrl(parsed.interview_location);
+        <div className="card">
+          <div className="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Company / Role</th>
+                  <th>Type</th>
+                  <th>Date &amp; Time</th>
+                  <th>Interviewer / Location</th>
+                  <th>Result</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredInterviews.map(interview => {
+                  const parsed = parseInterviewToForm(interview);
+                  const job = jobs.find(j => String(j.id) === String(interview.job_id));
+                  const company = interview.company_name || job?.company_name || 'Company';
+                  const position = interview.job_title || job?.job_title || 'Position';
+                  const startLabel = formatInterviewTime(parsed.start_time);
+                  const endLabel = formatInterviewTime(parsed.end_time);
+                  const timeRange =
+                    startLabel && endLabel
+                      ? `${startLabel} – ${endLabel}`
+                      : startLabel || '—';
+                  const isUrl = isHttpUrl(parsed.interview_location);
 
-            return (
-              <article key={interview.id} className="interview-card">
-                <div className="interview-card-header">
-                  <div>
-                    <h2 className="interview-card-company">{company}</h2>
-                    <p className="interview-card-position">{position}</p>
-                  </div>
+                  return (
+                    <tr key={interview.id}>
+                      <td>
+                        <div className="company-cell">
+                          <span className="company-name">{company}</span>
+                          <span className="job-title-small">{position}</span>
+                        </div>
+                      </td>
 
-                  <div className="interview-card-badges">
-                    <span className="badge badge-indigo">
-                      {parsed.interview_type}
-                    </span>
-                    <span className={RESULT_BADGE_MAP[parsed.result] || 'interview-result-badge interview-result-scheduled'}>
-                      {parsed.result}
-                    </span>
-                  </div>
-                </div>
+                      <td>
+                        <span className="badge badge-indigo">{parsed.interview_type}</span>
+                      </td>
 
-                <div className="interview-meta-grid">
-                  <div className="interview-meta-row">
-                    <CalendarDays size={15} />
-                    <span>{formatInterviewDate(parsed.interview_date)}</span>
-                  </div>
+                      <td>
+                        <div className="interview-detail-stack">
+                          <span className="text-sm">{formatInterviewDate(parsed.interview_date)}</span>
+                          <span className="interview-subtext">{timeRange}</span>
+                        </div>
+                      </td>
 
-                  <div className="interview-meta-row">
-                    <Clock size={15} />
-                    <span>{timeRange}</span>
-                  </div>
+                      <td>
+                        <div className="interview-detail-stack">
+                          <span className="text-sm">
+                            {parsed.interviewer_name || '—'}
+                          </span>
+                          {parsed.interviewer_email && (
+                            <span className="interview-subtext">{parsed.interviewer_email}</span>
+                          )}
+                          {parsed.interview_location && !isUrl && (
+                            <span className="interview-subtext">{parsed.interview_location}</span>
+                          )}
+                          {isUrl && (
+                            <a
+                              href={parsed.interview_location}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="interview-subtext interview-link"
+                            >
+                              Meeting Link
+                            </a>
+                          )}
+                        </div>
+                      </td>
 
-                  {parsed.interviewer_name && (
-                    <div className="interview-meta-row">
-                      <User size={15} />
-                      <span>{parsed.interviewer_name}</span>
-                    </div>
-                  )}
-
-                  {parsed.interviewer_email && (
-                    <div className="interview-meta-row">
-                      <Mail size={15} />
-                      <a
-                        href={`mailto:${parsed.interviewer_email}`}
-                        className="interview-meta-link"
-                      >
-                        {parsed.interviewer_email}
-                      </a>
-                    </div>
-                  )}
-
-                  {parsed.interview_location && (
-                    <div className="interview-meta-row">
-                      {isUrl ? <Video size={15} /> : <MapPin size={15} />}
-                      {isUrl ? (
-                        <a
-                          href={parsed.interview_location}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="interview-meta-link"
+                      <td>
+                        <span
+                          className={
+                            RESULT_BADGE_MAP[parsed.result] || 'badge badge-applied'
+                          }
                         >
-                          Join Meeting Link
-                        </a>
-                      ) : (
-                        <span>{parsed.interview_location}</span>
-                      )}
-                    </div>
-                  )}
-                </div>
+                          {parsed.result}
+                        </span>
+                      </td>
 
-                {parsed.notes && (
-                  <p className="interview-notes-box">{parsed.notes}</p>
-                )}
+                      <td>
+                        <div className="action-buttons">
+                          {isUrl && (
+                            <a
+                              href={parsed.interview_location}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="btn btn-icon"
+                              title="Open meeting link"
+                            >
+                              <ExternalLink size={15} />
+                            </a>
+                          )}
 
-                <div className="interview-card-actions">
-                  <button
-                    type="button"
-                    className="interview-action-btn"
-                    onClick={() => openEditForm(interview)}
-                  >
-                    <Pencil size={14} />
-                    <span>Edit</span>
-                  </button>
+                          <button
+                            type="button"
+                            className="btn btn-icon"
+                            title="Edit interview"
+                            onClick={() => openEditForm(interview)}
+                          >
+                            <Pencil size={15} />
+                          </button>
 
-                  <button
-                    type="button"
-                    className="interview-action-btn is-danger"
-                    onClick={() =>
-                      setDeleteModal({
-                        open: true,
-                        id: interview.id,
-                        label: `${company} (${parsed.interview_type})`,
-                      })
-                    }
-                  >
-                    <Trash2 size={14} />
-                    <span>Delete</span>
-                  </button>
-                </div>
-              </article>
-            );
-          })}
+                          <button
+                            type="button"
+                            className="btn btn-icon"
+                            title="Delete interview"
+                            onClick={() =>
+                              setDeleteModal({
+                                open: true,
+                                id: interview.id,
+                                label: `${company} (${parsed.interview_type})`,
+                              })
+                            }
+                            style={{ color: '#ef4444' }}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 

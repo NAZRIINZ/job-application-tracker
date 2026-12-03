@@ -1,14 +1,13 @@
 /* ===============================================================
-   Interviews.css - Interview listing & view toggle styles
+   Interviews.css - Minimal styles complementing index.css
+   (Table, filter bar, badges, and cards reuse index.css classes)
    =============================================================== */
 
-.interviews-toolbar {
+.interviews-header-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 18px;
 }
 
 .interviews-view-toggle {
@@ -18,14 +17,14 @@
   padding: 4px;
   background: var(--gray-100, #f3f4f6);
   border: 1px solid var(--gray-200, #e5e7eb);
-  border-radius: 10px;
+  border-radius: var(--radius-md, 10px);
 }
 
 .interviews-view-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
+  padding: 6px 12px;
   border: none;
   border-radius: 7px;
   background: transparent;
@@ -42,207 +41,23 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
-.interviews-filter-pills {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.interviews-filter-pill {
-  padding: 6px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--gray-200, #e5e7eb);
-  background: #ffffff;
-  color: var(--gray-600, #4b5563);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.interviews-filter-pill:hover {
-  background: var(--gray-50, #f9fafb);
-}
-
-.interviews-filter-pill.active {
-  background: var(--primary, #2563eb);
-  border-color: var(--primary, #2563eb);
-  color: #ffffff;
-}
-
-/* Interview Cards Grid */
-.interviews-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-  gap: 16px;
-}
-
-.interview-card {
-  background: #ffffff;
-  border: 1px solid var(--gray-200, #e5e7eb);
-  border-radius: var(--radius-lg, 14px);
-  padding: 18px 20px;
+.interview-detail-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  box-shadow: var(--shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
-  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+  gap: 2px;
 }
 
-.interview-card:hover {
-  border-color: var(--gray-300, #d1d5db);
-  box-shadow: var(--shadow-sm, 0 2px 8px rgba(15, 23, 42, 0.06));
-}
-
-.interview-card-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.interview-card-company {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--gray-900, #111827);
-}
-
-.interview-card-position {
-  margin: 2px 0 0;
-  font-size: 13.5px;
-  color: var(--gray-600, #4b5563);
-}
-
-.interview-card-badges {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.interview-result-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 999px;
+.interview-subtext {
   font-size: 12px;
-  font-weight: 600;
-}
-
-.interview-result-scheduled {
-  background: var(--info-light, #dbeafe);
-  color: #1d4ed8;
-}
-
-.interview-result-completed {
-  background: var(--gray-100, #f3f4f6);
-  color: var(--gray-700, #374151);
-}
-
-.interview-result-passed {
-  background: var(--success-light, #d1fae5);
-  color: #065f46;
-}
-
-.interview-result-failed {
-  background: var(--danger-light, #fee2e2);
-  color: #991b1b;
-}
-
-.interview-result-cancelled {
-  background: var(--warning-light, #fef3c7);
-  color: #92400e;
-}
-
-.interview-meta-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  background: var(--gray-50, #f9fafb);
-  border-radius: 10px;
-  font-size: 13px;
-  color: var(--gray-700, #374151);
-}
-
-.interview-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.interview-meta-row svg {
-  flex-shrink: 0;
   color: var(--gray-500, #6b7280);
 }
 
-.interview-meta-link {
+.interview-link {
   color: var(--primary, #2563eb);
   text-decoration: none;
   font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.interview-meta-link:hover {
+.interview-link:hover {
   text-decoration: underline;
-}
-
-.interview-notes-box {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--gray-600, #4b5563);
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.interview-card-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--gray-100, #f3f4f6);
-}
-
-.interview-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  border: 1px solid var(--gray-200, #e5e7eb);
-  background: #ffffff;
-  color: var(--gray-700, #374151);
-  transition: all 0.15s ease;
-}
-
-.interview-action-btn:hover {
-  background: var(--gray-50, #f9fafb);
-}
-
-.interview-action-btn.is-danger {
-  color: #b91c1c;
-  border-color: #fecaca;
-}
-
-.interview-action-btn.is-danger:hover {
-  background: #fff5f5;
-}
-
-@media (max-width: 640px) {
-  .interviews-list {
-    grid-template-columns: 1fr;
-  }
 }
