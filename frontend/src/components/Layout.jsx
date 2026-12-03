@@ -122,11 +122,17 @@ function Sidebar({ isOpen, onClose }) {
             <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
                 <div className="sidebar-header">
                     <NavLink to="/dashboard" className="sidebar-logo" onClick={onClose}>
-                        <Briefcase size={22} color="#4f46e5" />
+                        <span className="sidebar-logo-mark">
+                            <Briefcase size={18} strokeWidth={2.2} />
+                        </span>
                         <span>JobTracker</span>
                     </NavLink>
 
-                    <button className="sidebar-close" onClick={onClose}>
+                    <button
+                        className="sidebar-close"
+                        onClick={onClose}
+                        aria-label="Close navigation menu"
+                    >
                         <X size={18} />
                     </button>
                 </div>
@@ -173,10 +179,7 @@ function Sidebar({ isOpen, onClose }) {
 
                 <div className="sidebar-footer">
                     <div className="sidebar-user-info">
-                        <div
-                            className="user-avatar"
-                            style={{ background: '#4f46e5' }}
-                        >
+                        <div className="user-avatar">
                             {initials}
                         </div>
 
@@ -192,7 +195,8 @@ function Sidebar({ isOpen, onClose }) {
                     </div>
 
                     <button className="logout-btn" onClick={handleLogout}>
-                        <LogOut size={16} style={{ marginRight: 6 }} /> Logout
+                        <LogOut size={16} />
+                        <span>Logout</span>
                     </button>
                 </div>
             </aside>
