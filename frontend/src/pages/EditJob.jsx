@@ -8,6 +8,7 @@ import { LoadingSpinner } from '../components/Layout'
 import API_URL from '../api'
 import { ArrowLeft, CheckCircle2, AlertTriangle } from 'lucide-react'
 import JobFormSections, { UnsavedChangesModal } from '../components/JobFormSections'
+import ApplicationProgressTracker from '../components/ApplicationProgressTracker'
 import {
   parseJobToForm,
   validateJobForm,
@@ -25,6 +26,9 @@ export default function EditJob() {
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [statusUpdating, setStatusUpdating] = useState(false)
+  const [statusError, setStatusError] = useState('')
+  const [statusFeedback, setStatusFeedback] = useState('')
   const [isDirty, setIsDirty] = useState(false)
   const [showLeaveModal, setShowLeaveModal] = useState(false)
 
@@ -72,6 +76,36 @@ export default function EditJob() {
       return
     }
     navigate('/jobs')
+  }
+
+  async function handleDirectStatusChange(newStatus) {
+    if (!form || statusUpdating || newStatus === form.status) return
+
+    setStatusUpdating(true)
+    setStatusError('')
+    setStatusFeedback('')
+
+    try {
+      const res = await fetch(`${API_URL}/api/jobs/${id}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status: newStatus }),
+      })
+      const data = await res.json()
+
+      if (res.ok && data.success) {
+        setForm(prev => ({ ...prev, status: newStatus }))
+        if (errors.status) setErrors(prev => ({ ...prev, status: '' }))
+        const displayLabel = newStatus === 'Wishlist' ? 'Saved Jobs' : newStatus
+        setStatusFeedback(`Status updated to ${displayLabel}.`)
+      } else {
+        setStatusError(data.message || 'Failed to update status.')
+      }
+    } catch {
+      setStatusError('Cannot connect to server.')
+    } finally {
+      setStatusUpdating(false)
+    }
   }
 
   async function handleSubmit(e) {
@@ -157,6 +191,15 @@ export default function EditJob() {
           <span>{apiError}</span>
         </div>
       )}
+
+      <ApplicationProgressTracker
+        status={form.status}
+        onStatusChange={handleDirectStatusChange}
+        updating={statusUpdating || saving}
+        onScheduleInterview={() => navigate('/interviews')}
+        error={statusError}
+        feedback={statusFeedback}
+      />
 
       <JobFormSections
         form={form}
