@@ -56,42 +56,18 @@ export function ConfirmModal({
     onCancel,
     loading
 }) {
-    useEffect(() => {
-        if (!isOpen) return undefined;
-        const handleKeyDown = (e) => {
-            if (e.key === 'Escape' && !loading) {
-                onCancel();
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, loading, onCancel]);
-
     if (!isOpen) return null;
 
     return (
-        <div
-            className="modal-overlay"
-            onClick={() => { if (!loading) onCancel(); }}
-        >
-            <div
-                className="modal"
-                role="alertdialog"
-                aria-modal="true"
-                aria-labelledby="confirm-modal-title"
-                aria-describedby="confirm-modal-desc"
-                onClick={e => e.stopPropagation()}
-            >
-                <div className="modal-icon modal-icon--danger" aria-hidden="true">
-                    <Trash2 size={24} />
-                </div>
+        <div className="modal-overlay" onClick={onCancel}>
+            <div className="modal" onClick={e => e.stopPropagation()}>
+                <div className="modal-icon"><Trash2 size={28} color="#ef4444" /></div>
 
-                <h3 id="confirm-modal-title" className="modal-title">{title}</h3>
-                <p id="confirm-modal-desc" className="modal-desc">{description}</p>
+                <h3 className="modal-title">{title}</h3>
+                <p className="modal-desc">{description}</p>
 
                 <div className="modal-actions">
                     <button
-                        type="button"
                         className="btn btn-secondary"
                         onClick={onCancel}
                         disabled={loading}
@@ -100,7 +76,6 @@ export function ConfirmModal({
                     </button>
 
                     <button
-                        type="button"
                         className="btn btn-danger"
                         onClick={onConfirm}
                         disabled={loading}
@@ -116,8 +91,8 @@ export function ConfirmModal({
 // Loading Spinner
 export function LoadingSpinner({ text = 'Loading...' }) {
     return (
-        <div className="loading-container" role="status" aria-live="polite">
-            <div className="spinner" aria-hidden="true" />
+        <div className="loading-container">
+            <div className="spinner" />
             <p className="loading-text">{text}</p>
         </div>
     );
