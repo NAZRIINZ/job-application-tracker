@@ -81,6 +81,30 @@ async function createInterview(req, res) {
       return res.status(404).json({ success: false, message: 'Job not found.' });
     }
 
+    // Prevent duplicate interview records for the same job, date, time, and type
+    const [existingDuplicate] = await pool.execute(
+      `SELECT id FROM Interviews
+       WHERE user_id = ?
+         AND job_id = ?
+         AND interview_date = ?
+         AND COALESCE(LEFT(interview_time, 5), '') = ?
+         AND interview_type = ?`,
+      [
+        req.user.id,
+        parseInt(job_id, 10),
+        interview_date,
+        interview_time ? String(interview_time).slice(0, 5) : '',
+        interviewType,
+      ]
+    );
+
+    if (existingDuplicate.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'A matching interview round already exists for this job on the same date and time.',
+      });
+    }
+
     // Insert the interview record
     const [insertResult] = await pool.execute(
       `INSERT INTO Interviews
@@ -145,12 +169,38 @@ async function updateInterview(req, res) {
 
     // Verify ownership
     const [existing] = await pool.execute(
-      'SELECT id FROM Interviews WHERE id = ? AND user_id = ?',
+      'SELECT id, job_id FROM Interviews WHERE id = ? AND user_id = ?',
       [interviewId, req.user.id]
     );
 
     if (existing.length === 0) {
       return res.status(404).json({ success: false, message: 'Interview not found.' });
+    }
+
+    const updatedType = interview_type || 'Phone Screen';
+    const [existingDuplicate] = await pool.execute(
+      `SELECT id FROM Interviews
+       WHERE user_id = ?
+         AND job_id = ?
+         AND interview_date = ?
+         AND COALESCE(LEFT(interview_time, 5), '') = ?
+         AND interview_type = ?
+         AND id <> ?`,
+      [
+        req.user.id,
+        existing[0].job_id,
+        interview_date,
+        interview_time ? String(interview_time).slice(0, 5) : '',
+        updatedType,
+        interviewId,
+      ]
+    );
+
+    if (existingDuplicate.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: 'A matching interview round already exists for this job on the same date and time.',
+      });
     }
 
     await pool.execute(
