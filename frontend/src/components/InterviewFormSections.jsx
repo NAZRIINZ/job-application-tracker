@@ -21,7 +21,7 @@ function FieldError({ message }) {
 
 export default function InterviewFormSections({
   form,
-  jobs,
+  jobs = [],
   errors,
   onChange,
   onSubmit,
@@ -29,8 +29,13 @@ export default function InterviewFormSections({
   saving,
   submitLabel,
   savingLabel = 'Saving...',
+  lockJob = false,
+  lockedCompany = '',
+  lockedPosition = '',
 }) {
   const selectedJob = jobs.find(j => String(j.id) === String(form.job_id)) || null;
+  const displayCompany = selectedJob ? selectedJob.company_name : lockedCompany;
+  const displayPosition = selectedJob ? selectedJob.job_title : lockedPosition;
 
   return (
     <form className="job-form-sections" onSubmit={onSubmit} noValidate>
@@ -45,34 +50,38 @@ export default function InterviewFormSections({
               Application Information
             </h2>
             <p className="form-section-subtitle">
-              Link this interview round to an existing job application
+              {lockJob
+                ? 'Automatically linked to this job application'
+                : 'Link this interview round to an existing job application'}
             </p>
           </div>
         </div>
 
         <div className="form-section-body">
           <div className="form-grid">
-            <div className="form-group form-grid-full">
-              <label className="form-label" htmlFor="job_id">
-                Linked Job <span className="required">*</span>
-              </label>
-              <select
-                id="job_id"
-                name="job_id"
-                value={form.job_id}
-                onChange={onChange}
-                className={`form-control ${errors.job_id ? 'error' : ''}`}
-                required
-              >
-                <option value="">Select a job application</option>
-                {jobs.map(job => (
-                  <option key={job.id} value={job.id}>
-                    {job.company_name} — {job.job_title}
-                  </option>
-                ))}
-              </select>
-              <FieldError message={errors.job_id} />
-            </div>
+            {!lockJob && (
+              <div className="form-group form-grid-full">
+                <label className="form-label" htmlFor="job_id">
+                  Linked Job <span className="required">*</span>
+                </label>
+                <select
+                  id="job_id"
+                  name="job_id"
+                  value={form.job_id}
+                  onChange={onChange}
+                  className={`form-control ${errors.job_id ? 'error' : ''}`}
+                  required
+                >
+                  <option value="">Select a job application</option>
+                  {jobs.map(job => (
+                    <option key={job.id} value={job.id}>
+                      {job.company_name} — {job.job_title}
+                    </option>
+                  ))}
+                </select>
+                <FieldError message={errors.job_id} />
+              </div>
+            )}
 
             <div className="form-group">
               <label className="form-label" htmlFor="linked_company">
@@ -82,7 +91,7 @@ export default function InterviewFormSections({
                 id="linked_company"
                 type="text"
                 className="form-control"
-                value={selectedJob ? selectedJob.company_name : ''}
+                value={displayCompany}
                 placeholder="Auto-filled from linked job"
                 readOnly
                 disabled
@@ -97,7 +106,7 @@ export default function InterviewFormSections({
                 id="linked_position"
                 type="text"
                 className="form-control"
-                value={selectedJob ? selectedJob.job_title : ''}
+                value={displayPosition}
                 placeholder="Auto-filled from linked job"
                 readOnly
                 disabled

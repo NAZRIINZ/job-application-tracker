@@ -1,0 +1,181 @@
+/* ===============================================================
+   JobInterviewsSection.css - Chronological interview rounds timeline
+   =============================================================== */
+
+.job-interviews-card {
+  background: #ffffff;
+  border: 1px solid var(--gray-200, #e5e7eb);
+  border-radius: var(--radius-lg, 14px);
+  padding: 20px 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(15, 23, 42, 0.04));
+}
+
+.job-interviews-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.job-interviews-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gray-900, #111827);
+}
+
+.job-interviews-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--gray-500, #6b7280);
+}
+
+.job-interview-inline-form {
+  margin-bottom: 20px;
+  padding: 16px;
+  border-radius: var(--radius-md, 10px);
+  background: var(--gray-50, #f9fafb);
+  border: 1px solid var(--gray-200, #e5e7eb);
+}
+
+.job-interview-inline-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.job-interview-inline-header h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--gray-900, #111827);
+}
+
+.job-interviews-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  border-radius: var(--radius-md, 10px);
+  background: var(--gray-50, #f9fafb);
+  border: 1px dashed var(--gray-300, #d1d5db);
+  color: var(--gray-600, #4b5563);
+  font-size: 13.5px;
+}
+
+.job-interviews-empty p {
+  margin: 0;
+}
+
+.job-interview-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+}
+
+.job-interview-timeline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  position: relative;
+}
+
+.job-interview-timeline-item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 30px;
+  bottom: -14px;
+  width: 2px;
+  background: var(--gray-200, #e5e7eb);
+}
+
+.job-interview-round-dot {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--primary-light, #eef2ff);
+  color: var(--primary-dark, #3730a3);
+  border: 2px solid var(--primary, #2563eb);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  z-index: 1;
+}
+
+.job-interview-timeline-card {
+  flex: 1;
+  min-width: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px solid var(--gray-200, #e5e7eb);
+  background: #ffffff;
+}
+
+.job-interview-timeline-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.job-interview-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.job-interview-round-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gray-800, #1f2937);
+}
+
+.job-interview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  font-size: 13px;
+  color: var(--gray-600, #4b5563);
+}
+
+.job-interview-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.job-interview-notes {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--gray-100, #f3f4f6);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--gray-600, #4b5563);
+}
+
+@media (max-width: 640px) {
+  .job-interviews-card {
+    padding: 16px;
+  }
+
+  .job-interview-timeline-item {
+    gap: 10px;
+  }
+}

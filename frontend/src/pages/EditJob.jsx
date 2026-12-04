@@ -9,6 +9,7 @@ import API_URL from '../api'
 import { ArrowLeft, CheckCircle2, AlertTriangle } from 'lucide-react'
 import JobFormSections, { UnsavedChangesModal } from '../components/JobFormSections'
 import ApplicationProgressTracker from '../components/ApplicationProgressTracker'
+import JobInterviewsSection from '../components/JobInterviewsSection'
 import {
   parseJobToForm,
   validateJobForm,
@@ -26,9 +27,7 @@ export default function EditJob() {
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [statusUpdating, setStatusUpdating] = useState(false)
-  const [statusError, setStatusError] = useState('')
-  const [statusFeedback, setStatusFeedback] = useState('')
+  const [openInterviewSignal, setOpenInterviewSignal] = useState(0)
   const [isDirty, setIsDirty] = useState(false)
   const [showLeaveModal, setShowLeaveModal] = useState(false)
 
@@ -78,34 +77,12 @@ export default function EditJob() {
     navigate('/jobs')
   }
 
-  async function handleDirectStatusChange(newStatus) {
-    if (!form || statusUpdating || newStatus === form.status) return
-
-    setStatusUpdating(true)
-    setStatusError('')
-    setStatusFeedback('')
-
-    try {
-      const res = await fetch(`${API_URL}/api/jobs/${id}`, {
-        method: 'PUT',
-        headers: getAuthHeaders(),
-        body: JSON.stringify({ status: newStatus }),
-      })
-      const data = await res.json()
-
-      if (res.ok && data.success) {
-        setForm(prev => ({ ...prev, status: newStatus }))
-        if (errors.status) setErrors(prev => ({ ...prev, status: '' }))
-        const displayLabel = newStatus === 'Wishlist' ? 'Saved Jobs' : newStatus
-        setStatusFeedback(`Status updated to ${displayLabel}.`)
-      } else {
-        setStatusError(data.message || 'Failed to update status.')
-      }
-    } catch {
-      setStatusError('Cannot connect to server.')
-    } finally {
-      setStatusUpdating(false)
-    }
+  function handleStatusSelect(newStatus) {
+    if (!form || saving || success || newStatus === form.status) return
+    setForm(prev => ({ ...prev, status: newStatus }))
+    setIsDirty(true)
+    if (errors.status) setErrors(prev => ({ ...prev, status: '' }))
+    setApiError('')
   }
 
   async function handleSubmit(e) {
@@ -194,11 +171,25 @@ export default function EditJob() {
 
       <ApplicationProgressTracker
         status={form.status}
-        onStatusChange={handleDirectStatusChange}
-        updating={statusUpdating || saving}
-        onScheduleInterview={() => navigate('/interviews')}
-        error={statusError}
-        feedback={statusFeedback}
+        onStatusChange={handleStatusSelect}
+        updating={saving || Boolean(success)}
+        onScheduleInterview={() => {
+          setOpenInterviewSignal(s => s + 1)
+          setTimeout(() => {
+            document.getElementById('job-interviews-section')?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start',
+            })
+          }, 50)
+        }}
+      />
+
+      <JobInterviewsSection
+        jobId={id}
+        companyName={form.company_name}
+        jobTitle={form.job_title}
+        jobStatus={form.status}
+        openAddSignal={openInterviewSignal}
       />
 
       <JobFormSections
