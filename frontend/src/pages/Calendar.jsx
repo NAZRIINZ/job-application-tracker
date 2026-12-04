@@ -1,13 +1,25 @@
 // ============================================================
 // Calendar.jsx - Dedicated calendar page
 // ============================================================
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSpinner } from '../components/Layout';
+import CalendarEventModal from '../components/CalendarEventModal';
 import API_URL from '../api';
 import './Dashboard.css'; // reuse styles
-import { CalendarDays, BriefcaseBusiness,Users,Clock,Heart, Pencil} from 'lucide-react';
+import {
+  CalendarDays,
+  BriefcaseBusiness,
+  Users,
+  Clock,
+  Heart,
+  Pencil,
+  CheckCircle2,
+  AlertTriangle,
+  X,
+  Eye,
+} from 'lucide-react';
 
 const STATUS_OPTIONS = [
     { value: 'Wishlist', label: 'Saved Jobs' },
@@ -17,7 +29,8 @@ const STATUS_OPTIONS = [
     { value: 'Rejected', label: 'Rejected' }
 ];
 export default function CalendarPage() {
-  const { getAuthHeaders, user } = useAuth();
+  const { getAuthHeaders } = useAuth();
+  const navigate = useNavigate();
 
   const [stats, setStats] = useState(null);
   const [jobs, setJobs] = useState([]);
@@ -34,6 +47,25 @@ export default function CalendarPage() {
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
   const [selectedDate, setSelectedDate] = useState(toDateKey(new Date()));
+  const [selectedEventId, setSelectedEventId] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const toastTimerRef = useRef(null);
+  const inFlightActionRef = useRef(false);
+
+  const showToast = useCallback((type, message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ type, message });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, 4500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
   
 
   // Helper date functions (same as Dashboard)
@@ -81,48 +113,55 @@ export default function CalendarPage() {
     return String(value).slice(0, 5);
   }
 
-  useEffect(() => {
-    let mounted = true;
-    async function fetchData() {
+  const refreshCalendarData = useCallback(async ({ initial = false } = {}) => {
+    if (initial) {
       setLoading(true);
       setCalendarLoading(true);
-      const headers = getAuthHeaders();
-      const requests = await Promise.allSettled([
-        fetch(`${API_URL}/api/jobs/stats`, { headers }),
-        fetch(`${API_URL}/api/jobs?limit=100`, { headers }),
-        fetch(`${API_URL}/api/interviews`, { headers }),
-      ]);
-      if (!mounted) return;
-      if (requests[0].status === 'fulfilled') {
-        try {
-          const resp = requests[0].value;
-          const data = await resp.json();
-          if (resp.ok && data.success) setStats(data.data);
-          else setError(data.message || 'Unable to load dashboard statistics.');
-        } catch { setError('Unable to read dashboard statistics.'); }
-      }
-      if (requests[1].status === 'fulfilled') {
-        try {
-          const resp = requests[1].value;
-          const data = await resp.json();
-          if (resp.ok) setJobs(getList(data));
-        } catch {}
-      }
-      if (requests[2].status === 'fulfilled') {
-        try {
-          const resp = requests[2].value;
-          const data = await resp.json();
-          if (resp.ok) setInterviews(getList(data));
-        } catch {}
-      }
-      if (mounted) {
-        setLoading(false);
-        setCalendarLoading(false);
+    }
+    const headers = getAuthHeaders();
+    const requests = await Promise.allSettled([
+      fetch(`${API_URL}/api/jobs/stats`, { headers }),
+      fetch(`${API_URL}/api/jobs?limit=100`, { headers }),
+      fetch(`${API_URL}/api/interviews`, { headers }),
+    ]);
+
+    if (requests[0].status === 'fulfilled') {
+      try {
+        const resp = requests[0].value;
+        const data = await resp.json();
+        if (resp.ok && data.success) {
+          setStats(data.data);
+          setError('');
+        } else if (initial) {
+          setError(data.message || 'Unable to load dashboard statistics.');
+        }
+      } catch {
+        if (initial) setError('Unable to read dashboard statistics.');
       }
     }
-    fetchData();
-    return () => { mounted = false; };
-  }, []);
+    if (requests[1].status === 'fulfilled') {
+      try {
+        const resp = requests[1].value;
+        const data = await resp.json();
+        if (resp.ok) setJobs(getList(data));
+      } catch {}
+    }
+    if (requests[2].status === 'fulfilled') {
+      try {
+        const resp = requests[2].value;
+        const data = await resp.json();
+        if (resp.ok) setInterviews(getList(data));
+      } catch {}
+    }
+    if (initial) {
+      setLoading(false);
+      setCalendarLoading(false);
+    }
+  }, [getAuthHeaders]);
+
+  useEffect(() => {
+    refreshCalendarData({ initial: true });
+  }, [refreshCalendarData]);
 
   // Build events (same logic as Dashboard)
   const events = useMemo(() => {
@@ -207,6 +246,20 @@ export default function CalendarPage() {
 
   const selectedDateEvents = filteredEvents.filter(ev => ev.date === selectedDate);
 
+  const selectedEvent = useMemo(
+    () => events.find(ev => ev.id === selectedEventId) || null,
+    [events, selectedEventId]
+  );
+
+  function openEventModal(event) {
+    if (!event) return;
+    setSelectedEventId(event.id);
+  }
+
+  function closeEventModal() {
+    setSelectedEventId(null);
+  }
+
   function changeMonth(direction) {
     setCurrentMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + direction, 1));
   }
@@ -229,7 +282,9 @@ export default function CalendarPage() {
             item => String(item.id) === String(jobId)
         );
 
-        if (!job || job.status === newStatus) return;
+        if (!job || job.status === newStatus || statusSavingId !== null) {
+            return { success: false };
+        }
 
         setStatusSavingId(jobId);
 
@@ -242,17 +297,7 @@ export default function CalendarPage() {
             const res = await fetch(`${API_URL}/api/jobs/${jobId}`, {
                 method: 'PUT',
                 headers: getAuthHeaders(),
-                body: JSON.stringify({
-                    company_name: job.company_name || '',
-                    job_title: job.job_title || '',
-                    location: job.location || '',
-                    salary: job.salary || '',
-                    application_date: job.application_date,
-                    status: newStatus,
-                    job_link: job.job_link || '',
-                    notes: job.notes || '',
-                    follow_up_date: job.follow_up_date || ''
-                })
+                body: JSON.stringify({ status: newStatus })
             });
 
             const data = await res.json();
@@ -261,22 +306,171 @@ export default function CalendarPage() {
                 throw new Error(data.message || 'Failed to update status.');
             }
 
-            // Update the local jobs state
-            setJobs(prev =>
-                prev.map(item =>
-                    String(item.id) === String(jobId)
-                        ? { ...item, status: newStatus }
-                        : item
-                )
-            );
+            // Keep modal open if event id switches between wishlist-<id> and job-<id>
+            if (selectedEventId === `wishlist-${jobId}` && newStatus !== 'Wishlist') {
+                setSelectedEventId(`job-${jobId}`);
+            } else if (selectedEventId === `job-${jobId}` && newStatus === 'Wishlist') {
+                setSelectedEventId(`wishlist-${jobId}`);
+            }
+
+            await refreshCalendarData();
+            showToast('success', `Status updated to ${newStatus === 'Wishlist' ? 'Saved Jobs' : newStatus}.`);
+            return { success: true };
 
         } catch (err) {
+            const msg = err.message || 'Failed to update status.';
             setStatusError(prev => ({
                 ...prev,
-                [jobId]: err.message || 'Failed to update status.'
+                [jobId]: msg
             }));
+            showToast('error', msg);
+            return { success: false, message: msg };
         } finally {
             setStatusSavingId(null);
+        }
+    }
+
+    async function handleUpdateJob(jobId, payload) {
+        if (inFlightActionRef.current) return { success: false };
+        inFlightActionRef.current = true;
+        try {
+            const res = await fetch(`${API_URL}/api/jobs/${jobId}`, {
+                method: 'PUT',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to update job application.');
+            }
+
+            if (selectedEventId === `wishlist-${jobId}` && payload.status !== 'Wishlist') {
+                setSelectedEventId(`job-${jobId}`);
+            } else if (selectedEventId === `job-${jobId}` && payload.status === 'Wishlist') {
+                setSelectedEventId(`wishlist-${jobId}`);
+            }
+
+            await refreshCalendarData();
+            showToast('success', 'Job application updated successfully.');
+            return { success: true };
+        } catch (err) {
+            const msg = err.message || 'Failed to update job application.';
+            showToast('error', msg);
+            return { success: false, message: msg };
+        } finally {
+            inFlightActionRef.current = false;
+        }
+    }
+
+    async function handleUpdateInterview(interviewId, payload) {
+        if (inFlightActionRef.current) return { success: false };
+        inFlightActionRef.current = true;
+        try {
+            const res = await fetch(`${API_URL}/api/interviews/${interviewId}`, {
+                method: 'PUT',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to update interview.');
+            }
+            await refreshCalendarData();
+            showToast('success', 'Interview updated successfully.');
+            return { success: true };
+        } catch (err) {
+            const msg = err.message || 'Failed to update interview.';
+            showToast('error', msg);
+            return { success: false, message: msg };
+        } finally {
+            inFlightActionRef.current = false;
+        }
+    }
+
+    async function handleScheduleInterview(payload) {
+        if (inFlightActionRef.current) return { success: false };
+        inFlightActionRef.current = true;
+        try {
+            const res = await fetch(`${API_URL}/api/interviews`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to schedule interview.');
+            }
+            await refreshCalendarData();
+            showToast('success', 'Interview scheduled successfully.');
+            return { success: true };
+        } catch (err) {
+            const msg = err.message || 'Failed to schedule interview.';
+            showToast('error', msg);
+            return { success: false, message: msg };
+        } finally {
+            inFlightActionRef.current = false;
+        }
+    }
+
+    async function handleDeleteJob(jobId) {
+        if (inFlightActionRef.current) return { success: false };
+        inFlightActionRef.current = true;
+        try {
+            const res = await fetch(`${API_URL}/api/jobs/${jobId}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders(),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to delete job application.');
+            }
+            await refreshCalendarData();
+            showToast('success', 'Job application deleted.');
+            return { success: true };
+        } catch (err) {
+            const msg = err.message || 'Failed to delete job application.';
+            showToast('error', msg);
+            return { success: false, message: msg };
+        } finally {
+            inFlightActionRef.current = false;
+        }
+    }
+
+    async function handleDeleteInterview(interviewId) {
+        if (inFlightActionRef.current) return { success: false };
+        inFlightActionRef.current = true;
+        try {
+            const res = await fetch(`${API_URL}/api/interviews/${interviewId}`, {
+                method: 'DELETE',
+                headers: getAuthHeaders(),
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to delete interview.');
+            }
+            await refreshCalendarData();
+            showToast('success', 'Interview deleted.');
+            return { success: true };
+        } catch (err) {
+            const msg = err.message || 'Failed to delete interview.';
+            showToast('error', msg);
+            return { success: false, message: msg };
+        } finally {
+            inFlightActionRef.current = false;
+        }
+    }
+
+    function handleViewDetails(event, linkedJob) {
+        closeEventModal();
+        if (event.type === 'interview') {
+            navigate('/interviews');
+            return;
+        }
+        const targetJobId = event.jobId || linkedJob?.id || event.details?.id;
+        if (targetJobId) {
+            navigate(`/jobs/${targetJobId}/edit`);
+        } else {
+            navigate('/jobs');
         }
     }
   const calendarDays = useMemo(() => {
@@ -322,6 +516,28 @@ export default function CalendarPage() {
       </div>
 
       {error && <div className="jd-warning">{error} Your calendar can still display available records.</div>}
+
+      {toast && (
+        <div
+          className={`jd-toast ${toast.type === 'error' ? 'jd-toast-error' : 'jd-toast-success'}`}
+          role={toast.type === 'error' ? 'alert' : 'status'}
+        >
+          {toast.type === 'error' ? (
+            <AlertTriangle size={18} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={18} aria-hidden="true" />
+          )}
+          <span>{toast.message}</span>
+          <button
+            type="button"
+            className="jd-toast-close"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       <div className="jd-main-grid">
         {/* Calendar */}
@@ -375,8 +591,12 @@ export default function CalendarPage() {
                 filteredEvents.map(event => (
                   <button
                     key={event.id}
+                    type="button"
                     className={`jd-list-event ${event.type}`}
-                    onClick={() => selectDate(event.date)}
+                    onClick={() => {
+                      selectDate(event.date);
+                      openEventModal(event);
+                    }}
                   >
                     <strong>{formatDate(event.date)}</strong>
                     <span>{event.title}</span>
@@ -399,8 +619,10 @@ export default function CalendarPage() {
               </div>
               <div className="jd-calendar-days">
                 {calendarDays.map(day => (
-                  <button
+                  <div
                     key={day.key}
+                    role="button"
+                    tabIndex={0}
                     className={[
                       'jd-day-cell',
                       !day.isCurrentMonth ? 'outside' : '',
@@ -408,6 +630,12 @@ export default function CalendarPage() {
                       selectedDate === day.key ? 'selected' : '',
                     ].join(' ')}
                     onClick={() => selectDate(day.key)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        selectDate(day.key);
+                      }
+                    }}
                   >
                     <span className="jd-day-number">{day.date.getDate()}</span>
 
@@ -447,13 +675,19 @@ export default function CalendarPage() {
                                 }
 
                                 return (
-                                    <span
+                                    <button
                                         key={event.id}
+                                        type="button"
                                         className={`jd-calendar-event ${event.type} ${statusClass}`}
                                         title={`${event.title} - ${event.subtitle}`}
+                                        onClick={e => {
+                                            e.stopPropagation();
+                                            selectDate(day.key);
+                                            openEventModal(event);
+                                        }}
                                     >
                                         {event.title}
-                                    </span>
+                                    </button>
                                 );
                             })}
 
@@ -464,7 +698,7 @@ export default function CalendarPage() {
                             )}
                         </div>
 
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>
@@ -489,6 +723,7 @@ export default function CalendarPage() {
                                   key={ev.id}
                                   event={ev}
                                   onStatusChange={handleJobStatusChange}
+                                  onOpenModal={openEventModal}
                                   statusSaving={String(statusSavingId) === String(ev.jobId)}
                                   statusError={statusError[ev.jobId]}
                               />
@@ -505,6 +740,24 @@ export default function CalendarPage() {
           <div className="jd-pro-tip"><strong>💡 Pro Tip</strong><p>Use the calendar filters to view applications, interviews, follow‑ups and wishlist activities separately.</p></div>
         </aside>
       </div>
+
+      <CalendarEventModal
+        event={selectedEvent}
+        jobs={jobs}
+        interviews={interviews}
+        onClose={closeEventModal}
+        onStatusChange={handleJobStatusChange}
+        onUpdateJob={handleUpdateJob}
+        onUpdateInterview={handleUpdateInterview}
+        onScheduleInterview={handleScheduleInterview}
+        onDeleteJob={handleDeleteJob}
+        onDeleteInterview={handleDeleteInterview}
+        onViewDetails={handleViewDetails}
+        statusSaving={
+          Boolean(selectedEvent?.jobId) &&
+          String(statusSavingId) === String(selectedEvent.jobId)
+        }
+      />
     </div>
   );
 }
@@ -515,6 +768,7 @@ export default function CalendarPage() {
 function EventDetails({
     event,
     onStatusChange,
+    onOpenModal,
     statusSaving,
     statusError
 }) {
@@ -595,6 +849,16 @@ function EventDetails({
                         <span className={`jd-modern-badge ${statusClass}`}>
                             {badgeLabel}
                         </span>
+
+                        <button
+                            type="button"
+                            className="jd-modern-edit"
+                            title="View event details"
+                            aria-label="View event details"
+                            onClick={() => onOpenModal && onOpenModal(event)}
+                        >
+                            <Eye size={17} />
+                        </button>
 
                         <Link
                             to={event.url}

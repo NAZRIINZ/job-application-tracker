@@ -2559,3 +2559,61 @@
     color: #b45309 !important;
     border-left: 3px solid #f59e0b !important;
 }
+
+button.jd-calendar-event {
+    border: none;
+    text-align: left;
+    font-family: inherit;
+    transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+button.jd-calendar-event:hover {
+    filter: brightness(0.96);
+    transform: translateY(-1px);
+}
+
+button.jd-calendar-event:focus-visible {
+    outline: 2px solid #4f46e5;
+    outline-offset: 1px;
+}
+
+.jd-toast {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+.jd-toast-success {
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.jd-toast-error {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.jd-toast-close {
+    margin-left: auto;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    padding: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+}
+
+.jd-toast-close:hover {
+    background: rgba(0, 0, 0, 0.06);
+}
