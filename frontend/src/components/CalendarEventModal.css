@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  z-index: 1050;
+  z-index: 10010;
   animation: cemFadeIn 0.16s ease-out;
 }
 
@@ -59,37 +59,9 @@
 
 .cem-header-left {
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  flex-direction: column;
   min-width: 0;
   flex: 1;
-}
-
-.cem-avatar {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.04em;
-  flex-shrink: 0;
-  color: #ffffff;
-  background: linear-gradient(135deg, #4f46e5, #6366f1);
-}
-
-.cem-avatar.interview {
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-}
-
-.cem-avatar.followup {
-  background: linear-gradient(135deg, #d97706, #f59e0b);
-}
-
-.cem-avatar.wishlist {
-  background: linear-gradient(135deg, #64748b, #475569);
 }
 
 .cem-title-block {
@@ -521,7 +493,7 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
-  z-index: 1100;
+  z-index: 10020;
 }
 
 .cem-confirm-box {

@@ -1,11 +1,13 @@
 // ============================================================
 // Interviews.jsx - Manage interview schedule & listing
 // ============================================================
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API_URL from '../api';
 import { LoadingSpinner, ConfirmModal } from '../components/Layout';
 import InterviewFormSections from '../components/InterviewFormSections';
+import CalendarEventModal from '../components/CalendarEventModal';
 import {
   INTERVIEW_RESULTS,
   createInitialInterviewForm,
@@ -19,11 +21,17 @@ import {
 import {
   AlertTriangle,
   ArrowLeft,
+  CalendarCheck,
   CalendarDays,
+  CheckCircle2,
+  ChevronRight,
   ExternalLink,
   List,
   Pencil,
+  Plus,
+  Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import './Interviews.css';
 
@@ -37,6 +45,7 @@ const RESULT_BADGE_MAP = {
 
 export default function Interviews() {
   const { getAuthHeaders } = useAuth();
+  const navigate = useNavigate();
 
   const [interviews, setInterviews] = useState([]);
   const [jobs, setJobs] = useState([]);
@@ -57,13 +66,38 @@ export default function Interviews() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  // Delete modal
+  // Delete modal (list view)
   const [deleteModal, setDeleteModal] = useState({ open: false, id: null, label: '' });
   const [deleting, setDeleting] = useState(false);
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true);
-    setError('');
+  // Shared CalendarEventModal + Multi-interview day picker state
+  const [selectedInterviewId, setSelectedInterviewId] = useState(null);
+  const [dayPickerState, setDayPickerState] = useState(null);
+  const [statusSavingId, setStatusSavingId] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const toastTimerRef = useRef(null);
+  const inFlightActionRef = useRef(false);
+
+  const showToast = useCallback((type, message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast({ type, message });
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+    }, 4500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const refreshData = useCallback(async ({ initial = false } = {}) => {
+    if (initial) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const [intRes, jobRes] = await Promise.all([
         fetch(`${API_URL}/api/interviews`, { headers: getAuthHeaders() }),
@@ -72,15 +106,17 @@ export default function Interviews() {
       const [intData, jobData] = await Promise.all([intRes.json(), jobRes.json()]);
 
       if (intData.success) setInterviews(intData.data);
-      else setError(intData.message || 'Failed to load interviews.');
+      else if (initial) setError(intData.message || 'Failed to load interviews.');
 
       if (jobData.success) setJobs(jobData.data);
     } catch {
-      setError('Cannot connect to server.');
+      if (initial) setError('Cannot connect to server.');
     } finally {
-      setLoading(false);
+      if (initial) setLoading(false);
     }
   }, [getAuthHeaders]);
+
+  const fetchAll = useCallback(() => refreshData({ initial: true }), [refreshData]);
 
   useEffect(() => {
     fetchAll();
@@ -175,6 +211,194 @@ export default function Interviews() {
     }
   }
 
+  const selectedCalendarEvent = useMemo(() => {
+    if (!selectedInterviewId) return null;
+    const interview = interviews.find(item => String(item.id) === String(selectedInterviewId));
+    if (!interview) return null;
+    const job = jobs.find(j => String(j.id) === String(interview.job_id));
+    return {
+      id: `interview-${interview.id}`,
+      interviewId: interview.id,
+      jobId: interview.job_id,
+      date: getDateKey(interview.interview_date),
+      type: 'interview',
+      title: interview.company_name || job?.company_name || 'Interview',
+      subtitle: interview.job_title || job?.job_title || interview.interview_type || 'Interview',
+      time: interview.interview_time ? String(interview.interview_time).slice(0, 5) : '',
+      notes: interview.notes || '',
+      details: {
+        ...interview,
+        company_name: interview.company_name || job?.company_name || '',
+        job_title: interview.job_title || job?.job_title || '',
+      },
+      label: `${interview.company_name || job?.company_name || 'Interview'} (Interview)`,
+      url: '/interviews',
+    };
+  }, [selectedInterviewId, interviews, jobs]);
+
+  async function handleModalStatusChange(jobId, newStatus) {
+    const job = jobs.find(item => String(item.id) === String(jobId));
+    if (!job || job.status === newStatus || statusSavingId !== null) {
+      return { success: false };
+    }
+    setStatusSavingId(jobId);
+    try {
+      const res = await fetch(`${API_URL}/api/jobs/${jobId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status: newStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to update status.');
+      }
+      await refreshData();
+      showToast('success', `Application status updated to ${newStatus === 'Wishlist' ? 'Saved Jobs' : newStatus}.`);
+      return { success: true };
+    } catch (err) {
+      const msg = err.message || 'Failed to update status.';
+      showToast('error', msg);
+      return { success: false, message: msg };
+    } finally {
+      setStatusSavingId(null);
+    }
+  }
+
+  async function handleModalUpdateJob(jobId, payload) {
+    if (inFlightActionRef.current) return { success: false };
+    inFlightActionRef.current = true;
+    try {
+      const res = await fetch(`${API_URL}/api/jobs/${jobId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to update job application.');
+      }
+      await refreshData();
+      showToast('success', 'Job application updated successfully.');
+      return { success: true };
+    } catch (err) {
+      const msg = err.message || 'Failed to update job application.';
+      showToast('error', msg);
+      return { success: false, message: msg };
+    } finally {
+      inFlightActionRef.current = false;
+    }
+  }
+
+  async function handleModalUpdateInterview(interviewId, payload) {
+    if (inFlightActionRef.current) return { success: false };
+    inFlightActionRef.current = true;
+    try {
+      const res = await fetch(`${API_URL}/api/interviews/${interviewId}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to update interview.');
+      }
+      await refreshData();
+      showToast('success', 'Interview updated successfully.');
+      return { success: true };
+    } catch (err) {
+      const msg = err.message || 'Failed to update interview.';
+      showToast('error', msg);
+      return { success: false, message: msg };
+    } finally {
+      inFlightActionRef.current = false;
+    }
+  }
+
+  async function handleModalScheduleInterview(payload) {
+    if (inFlightActionRef.current) return { success: false };
+    inFlightActionRef.current = true;
+    try {
+      const res = await fetch(`${API_URL}/api/interviews`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to schedule interview.');
+      }
+      await refreshData();
+      showToast('success', 'Interview scheduled successfully.');
+      return { success: true };
+    } catch (err) {
+      const msg = err.message || 'Failed to schedule interview.';
+      showToast('error', msg);
+      return { success: false, message: msg };
+    } finally {
+      inFlightActionRef.current = false;
+    }
+  }
+
+  async function handleModalDeleteJob(jobId) {
+    if (inFlightActionRef.current) return { success: false };
+    inFlightActionRef.current = true;
+    try {
+      const res = await fetch(`${API_URL}/api/jobs/${jobId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to delete job application.');
+      }
+      await refreshData();
+      showToast('success', 'Job application deleted.');
+      return { success: true };
+    } catch (err) {
+      const msg = err.message || 'Failed to delete job application.';
+      showToast('error', msg);
+      return { success: false, message: msg };
+    } finally {
+      inFlightActionRef.current = false;
+    }
+  }
+
+  async function handleModalDeleteInterview(interviewId) {
+    if (inFlightActionRef.current) return { success: false };
+    inFlightActionRef.current = true;
+    try {
+      const res = await fetch(`${API_URL}/api/interviews/${interviewId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Failed to delete interview.');
+      }
+      await refreshData();
+      showToast('success', 'Interview deleted.');
+      return { success: true };
+    } catch (err) {
+      const msg = err.message || 'Failed to delete interview.';
+      showToast('error', msg);
+      return { success: false, message: msg };
+    } finally {
+      inFlightActionRef.current = false;
+    }
+  }
+
+  function handleModalViewDetails(event, linkedJob) {
+    setSelectedInterviewId(null);
+    if (event.type === 'interview') {
+      setViewMode('list');
+      return;
+    }
+    const targetJobId = event.jobId || linkedJob?.id;
+    if (targetJobId) {
+      navigate(`/jobs/${targetJobId}/edit`);
+    }
+  }
+
   if (loading) {
     return <LoadingSpinner text="Loading interviews..." />;
   }
@@ -194,12 +418,12 @@ export default function Interviews() {
   });
 
   const handleCalendarClick = event => {
-    const selectedInterview = interviews.find(
-      interview => String(interview.id) === String(event.id)
-    );
-    if (selectedInterview) {
-      openEditForm(selectedInterview);
-    }
+    setDayPickerState(null);
+    setSelectedInterviewId(event.id);
+  };
+
+  const handleMultiEventDateClick = (dateKey, dayEvents) => {
+    setDayPickerState({ dateKey, events: dayEvents });
   };
 
   const handleDateClick = date => {
@@ -278,7 +502,7 @@ export default function Interviews() {
   const hasFilters = Boolean(search.trim() || resultFilter);
 
   return (
-    <div className="page-container">
+    <div className={`page-container ${viewMode === 'calendar' ? 'interviews-calendar-page' : ''}`}>
       {/* Page header — aligned with My Applications */}
       <div className="page-header">
         <div>
@@ -312,11 +536,34 @@ export default function Interviews() {
             </button>
           </div>
 
-          <button className="btn btn-primary" onClick={() => openAddForm()}>
-            + Schedule Interview
+          <button className="btn btn-primary interviews-schedule-btn" onClick={() => openAddForm()}>
+            <Plus size={16} aria-hidden="true" />
+            <span>Schedule Interview</span>
           </button>
         </div>
       </div>
+
+      {toast && (
+        <div
+          className={`ic-toast ${toast.type === 'error' ? 'ic-toast-error' : 'ic-toast-success'}`}
+          role={toast.type === 'error' ? 'alert' : 'status'}
+        >
+          {toast.type === 'error' ? (
+            <AlertTriangle size={17} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={17} aria-hidden="true" />
+          )}
+          <span>{toast.message}</span>
+          <button
+            type="button"
+            className="ic-toast-close"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       {/* Search and filters — matching My Applications */}
       {viewMode === 'list' && (
@@ -381,6 +628,7 @@ export default function Interviews() {
           events={interviewEvents}
           onEventClick={handleCalendarClick}
           onDateClick={handleDateClick}
+          onMultiEventDateClick={handleMultiEventDateClick}
         />
       ) : filteredInterviews.length === 0 ? (
         <div className="card jobs-empty-card">
@@ -540,6 +788,106 @@ export default function Interviews() {
         onCancel={() => setDeleteModal({ open: false, id: null, label: '' })}
         loading={deleting}
       />
+
+      {/* Multi-interview selection sheet for dates with multiple interviews */}
+      {dayPickerState && (
+        <div
+          className="ic-day-picker-overlay"
+          onClick={() => setDayPickerState(null)}
+        >
+          <div
+            className="ic-day-picker"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ic-day-picker-title"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="ic-day-picker-header">
+              <div>
+                <h3 id="ic-day-picker-title">
+                  {formatInterviewDate(dayPickerState.dateKey)}
+                </h3>
+                <p>
+                  {dayPickerState.events.length} interviews scheduled — select one to view
+                </p>
+              </div>
+              <button
+                type="button"
+                className="ic-day-picker-close"
+                onClick={() => setDayPickerState(null)}
+                aria-label="Close interview selector"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div className="ic-day-picker-list">
+              {dayPickerState.events.map(ev => {
+                const timeLabel = formatInterviewTime(ev.interviewTime);
+                return (
+                  <button
+                    key={ev.id}
+                    type="button"
+                    className="ic-day-picker-item"
+                    onClick={() => handleCalendarClick(ev)}
+                  >
+                    <div className="ic-day-picker-info">
+                      <strong>{ev.company}</strong>
+                      <span>
+                        {ev.interviewType}
+                        {timeLabel ? ` · ${timeLabel}` : ''}
+                        {ev.result ? ` · ${ev.result}` : ''}
+                      </span>
+                    </div>
+                    <ChevronRight size={16} color="#64748b" aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="ic-day-picker-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setDayPickerState(null)}
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const targetDate = dayPickerState.dateKey;
+                  setDayPickerState(null);
+                  handleDateClick(targetDate);
+                }}
+              >
+                <Plus size={15} aria-hidden="true" />
+                <span>Schedule Another</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reused Calendar Event Details Modal */}
+      <CalendarEventModal
+        event={selectedCalendarEvent}
+        jobs={jobs}
+        interviews={interviews}
+        onClose={() => setSelectedInterviewId(null)}
+        onStatusChange={handleModalStatusChange}
+        onUpdateJob={handleModalUpdateJob}
+        onUpdateInterview={handleModalUpdateInterview}
+        onScheduleInterview={handleModalScheduleInterview}
+        onDeleteJob={handleModalDeleteJob}
+        onDeleteInterview={handleModalDeleteInterview}
+        onViewDetails={handleModalViewDetails}
+        statusSaving={
+          Boolean(selectedCalendarEvent?.jobId) &&
+          String(statusSavingId) === String(selectedCalendarEvent.jobId)
+        }
+      />
     </div>
   );
 }
@@ -565,15 +913,23 @@ function getDateKey(value) {
   return `${year}-${month}-${day}`;
 }
 
-function InterviewCalendar({ events, onEventClick, onDateClick }) {
+function InterviewCalendar({
+  events,
+  onEventClick,
+  onDateClick,
+  onMultiEventDateClick,
+}) {
   const [currentMonth, setCurrentMonth] = useState(new Date());
 
   const year = currentMonth.getFullYear();
   const month = currentMonth.getMonth();
   const todayKey = getDateKey(new Date());
   const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const rowCount = Math.ceil((firstDay + daysInMonth) / 7);
+  const cellCount = rowCount * 7;
 
-  const calendarDays = Array.from({ length: 42 }, (_, index) => {
+  const calendarDays = Array.from({ length: cellCount }, (_, index) => {
     const dayNumber = index - firstDay + 1;
     return new Date(year, month, dayNumber);
   });
@@ -605,76 +961,81 @@ function InterviewCalendar({ events, onEventClick, onDateClick }) {
     return grouped;
   }, {});
 
+  function handleCellClick(dateKey, dayEvents) {
+    const isCompactViewport =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(max-width: 768px)').matches;
+
+    if (isCompactViewport && dayEvents.length === 1) {
+      onEventClick(dayEvents[0]);
+      return;
+    }
+
+    if (isCompactViewport && dayEvents.length > 1 && onMultiEventDateClick) {
+      onMultiEventDateClick(dateKey, dayEvents);
+      return;
+    }
+
+    onDateClick(dateKey);
+  }
+
   return (
-    <div className="card interview-calendar-card" style={{ padding: '20px' }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '12px',
-          flexWrap: 'wrap',
-          marginBottom: '20px',
-        }}
-      >
-        <h2 className="card-title">
+    <div className="card interview-calendar-card">
+      <div className="ic-header">
+        <h2 className="ic-month-title">
           {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
         </h2>
 
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button type="button" className="btn btn-secondary" onClick={() => changeMonth(-1)}>
+        <div className="ic-nav-controls">
+          <button
+            type="button"
+            className="btn btn-secondary ic-nav-btn"
+            onClick={() => changeMonth(-1)}
+            aria-label="Previous month"
+          >
             ←
           </button>
           <button
             type="button"
-            className="btn btn-secondary"
+            className="btn btn-secondary ic-nav-btn"
             onClick={() => setCurrentMonth(new Date())}
           >
             Today
           </button>
-          <button type="button" className="btn btn-secondary" onClick={() => changeMonth(1)}>
+          <button
+            type="button"
+            className="btn btn-secondary ic-nav-btn"
+            onClick={() => changeMonth(1)}
+            aria-label="Next month"
+          >
             →
           </button>
         </div>
       </div>
 
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: '16px',
-          marginBottom: '18px',
-          fontSize: '13px',
-        }}
-      >
-        <span style={{ color: '#2563eb' }}>● Upcoming</span>
-        <span style={{ color: '#16a34a' }}>● Completed / Passed</span>
-        <span style={{ color: '#64748b' }}>● Past</span>
-        <span style={{ color: '#dc2626' }}>● Cancelled</span>
+      <div className="ic-legend" aria-label="Interview status legend">
+        <span className="ic-legend-item">
+          <span className="ic-legend-dot upcoming" aria-hidden="true" />
+          Upcoming
+        </span>
+        <span className="ic-legend-item">
+          <span className="ic-legend-dot completed" aria-hidden="true" />
+          Completed / Passed
+        </span>
+        <span className="ic-legend-item">
+          <span className="ic-legend-dot past" aria-hidden="true" />
+          Past
+        </span>
+        <span className="ic-legend-item">
+          <span className="ic-legend-dot cancelled" aria-hidden="true" />
+          Cancelled
+        </span>
       </div>
 
-      <div
-        className="interview-calendar-grid"
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
-          borderTop: '1px solid #e5e7eb',
-          borderLeft: '1px solid #e5e7eb',
-        }}
-      >
+      <div className="ic-grid">
         {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => (
-          <div
-            key={day}
-            style={{
-              textAlign: 'center',
-              padding: '12px 2px',
-              fontWeight: '600',
-              fontSize: '13px',
-              background: '#f8fafc',
-              borderRight: '1px solid #e5e7eb',
-              borderBottom: '1px solid #e5e7eb',
-            }}
-          >
+          <div key={day} className="ic-weekday">
             {day}
           </div>
         ))}
@@ -688,39 +1049,31 @@ function InterviewCalendar({ events, onEventClick, onDateClick }) {
           return (
             <div
               key={index}
-              onClick={() => onDateClick(dateKey)}
-              title="Click to schedule an interview"
-              style={{
-                minWidth: 0,
-                minHeight: '125px',
-                padding: '6px',
-                background: isCurrentMonth ? '#ffffff' : '#f8fafc',
-                borderRight: '1px solid #e5e7eb',
-                borderBottom: '1px solid #e5e7eb',
-                overflow: 'hidden',
-                cursor: 'pointer',
+              role="button"
+              tabIndex={0}
+              className={`ic-cell ${!isCurrentMonth ? 'outside' : ''} ${dayEvents.length > 0 ? 'has-events' : ''}`}
+              onClick={() => handleCellClick(dateKey, dayEvents)}
+              onKeyDown={e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleCellClick(dateKey, dayEvents);
+                }
               }}
+              aria-label={`${formatInterviewDate(dateKey)}${dayEvents.length > 0 ? `, ${dayEvents.length} interview${dayEvents.length > 1 ? 's' : ''}` : ''}`}
+              title={
+                dayEvents.length > 0
+                  ? `${dayEvents.length} interview${dayEvents.length > 1 ? 's' : ''}`
+                  : 'Click to schedule an interview'
+              }
             >
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '6px' }}>
-                <span
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    width: '25px',
-                    height: '25px',
-                    borderRadius: '50%',
-                    background: isToday ? '#2563eb' : 'transparent',
-                    color: isToday ? '#ffffff' : isCurrentMonth ? '#334155' : '#94a3b8',
-                    fontSize: '13px',
-                    fontWeight: isToday ? '700' : '500',
-                  }}
-                >
+              <div className="ic-cell-top">
+                <span className={`ic-day-num ${isToday ? 'today' : ''}`}>
                   {date.getDate()}
                 </span>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+              {/* Desktop / Tablet event chips */}
+              <div className="ic-desktop-events">
                 {dayEvents.map(event => {
                   const colors = getEventStyle(event);
                   const time = formatInterviewTime(event.interviewTime);
@@ -729,59 +1082,51 @@ function InterviewCalendar({ events, onEventClick, onDateClick }) {
                     <button
                       key={event.id}
                       type="button"
+                      className="ic-event-chip"
                       onClick={e => {
                         e.stopPropagation();
                         onEventClick(event);
                       }}
-                      title={`${event.company} - ${event.interviewType} - ${time}`}
+                      title={`${event.company} - ${event.interviewType}${time ? ` - ${time}` : ''}`}
                       style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        padding: '6px',
-                        borderRadius: '5px',
-                        border: 'none',
                         borderLeft: `3px solid ${colors.border}`,
                         background: colors.background,
                         color: colors.color,
-                        cursor: 'pointer',
-                        fontSize: '11px',
-                        overflow: 'hidden',
                       }}
                     >
-                      <div
-                        style={{
-                          fontWeight: '700',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                        }}
-                      >
-                        {event.company}
-                      </div>
-                      <div
-                        style={{
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          whiteSpace: 'nowrap',
-                          marginTop: '2px',
-                        }}
-                      >
-                        {event.interviewType}
-                      </div>
-                      {time && <div style={{ marginTop: '2px' }}>{time}</div>}
+                      <div className="ic-event-chip-company">{event.company}</div>
+                      <div className="ic-event-chip-type">{event.interviewType}</div>
+                      {time && <div className="ic-event-chip-time">{time}</div>}
                     </button>
                   );
                 })}
               </div>
+
+              {/* Mobile compact coloured dots */}
+              {dayEvents.length > 0 && (
+                <div className="ic-mobile-dots" aria-hidden="true">
+                  {dayEvents.slice(0, 3).map(event => {
+                    const colors = getEventStyle(event);
+                    return (
+                      <span
+                        key={event.id}
+                        className="ic-dot"
+                        style={{ background: colors.border }}
+                      />
+                    );
+                  })}
+                  {dayEvents.length > 3 && (
+                    <span className="ic-more-badge">+{dayEvents.length - 3}</span>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}
       </div>
 
       {events.length === 0 && (
-        <p style={{ textAlign: 'center', color: '#64748b', padding: '20px' }}>
-          No interviews scheduled yet.
-        </p>
+        <p className="ic-empty-note">No interviews scheduled yet.</p>
       )}
     </div>
   );

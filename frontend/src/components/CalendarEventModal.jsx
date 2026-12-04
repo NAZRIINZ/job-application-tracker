@@ -223,8 +223,6 @@ export default function CalendarEventModal({
       ? 'Saved Jobs'
       : currentJobStatus;
 
-  const avatarText = companyName.slice(0, 2).toUpperCase();
-
   function openEditForm() {
     setFormErrors({});
     setActionError('');
@@ -411,9 +409,6 @@ export default function CalendarEventModal({
         {/* Header */}
         <header className="cem-header">
           <div className="cem-header-left">
-            <div className={`cem-avatar ${event.type || 'application'}`} aria-hidden="true">
-              {avatarText}
-            </div>
             <div className="cem-title-block">
               <div className="cem-type-row">
                 <span className={`cem-type-pill ${event.type || 'application'}`}>
