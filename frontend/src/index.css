@@ -2217,6 +2217,7 @@ tbody tr:hover {
 }
 
 /* Hide mobile-only navigation on desktop and tablet */
+.mobile-header,
 .mobile-menu-button,
 .mobile-bottom-nav-wrapper,
 .mobile-bottom-nav {
@@ -2314,22 +2315,53 @@ tbody tr:hover {
     }
 
     .app-layout {
-        background: var(--gray-900);
+        background: #ffffff;
         overflow-x: clip;
     }
 
     .main-content {
         width: 100%;
         margin-left: 0;
-        padding: 12px 12px calc(88px + env(safe-area-inset-bottom, 0px));
+        padding: 0 0 calc(84px + env(safe-area-inset-bottom, 0px));
+        background: #ffffff;
         min-height: 100vh;
         min-height: 100dvh;
     }
 
     .page-content {
         min-height: 0;
-        padding: 16px;
-        border-radius: 14px;
+        padding: 12px 16px 16px;
+        border-radius: 0;
+        background: #ffffff;
+        box-shadow: none;
+    }
+
+    .mobile-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        padding: 12px 16px 6px;
+        background: #ffffff;
+        box-sizing: border-box;
+    }
+
+    .mobile-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        color: var(--gray-900);
+        font-weight: 700;
+        font-size: 0.98rem;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        min-width: 0;
+    }
+
+    .mobile-brand-name {
+        color: var(--gray-900);
     }
 
     .mobile-menu-button {
@@ -2338,11 +2370,45 @@ tbody tr:hover {
         justify-content: center;
         width: 40px;
         height: 40px;
-        margin-bottom: 12px;
+        margin-bottom: 0;
         border: 1px solid var(--gray-200);
         border-radius: 10px;
-        background: #fff;
+        background: var(--gray-50);
         color: var(--gray-700);
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    .mobile-menu-button:hover {
+        background: var(--gray-100);
+        color: var(--gray-900);
+    }
+
+    .jobs-page-header {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .jobs-page-header > div:first-child {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .jobs-header-actions {
+        flex-shrink: 0;
+    }
+
+    .jobs-add-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+        padding: 8px 12px;
+        font-size: 0.84rem;
+        min-height: 38px;
     }
 
     .sidebar-overlay {
@@ -2620,6 +2686,37 @@ tbody tr:hover {
     .form-actions-buttons {
         margin-left: 0;
         width: 100%;
-        justify-content: flex-end;
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .form-actions-buttons .btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    .btn-icon {
+        width: 38px;
+        height: 38px;
+    }
+
+    .page-header > .btn {
+        width: 100%;
+        justify-content: center;
+        min-height: 42px;
+    }
+}
+
+@media (max-width: 380px) {
+    .jobs-page-header .page-title,
+    .interviews-page-header .page-title {
+        font-size: 1.2rem;
+    }
+
+    .jobs-add-btn {
+        padding: 7px 10px;
+        font-size: 0.78rem;
+        min-height: 36px;
     }
 }

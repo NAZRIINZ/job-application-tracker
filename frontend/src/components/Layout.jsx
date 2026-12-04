@@ -249,14 +249,24 @@ export default function Layout({ children }) {
 
             <div className="main-content">
 
-                {/* Mobile sidebar button only */}
-                <button
-                    className="mobile-menu-button"
-                    onClick={() => setSidebarOpen(true)}
-                    aria-label="Open menu"
-                >
-                    <Menu size={22} />
-                </button>
+                {/* Mobile header with branding on top-left and menu button on top-right */}
+                <header className="mobile-header">
+                    <NavLink to="/dashboard" className="mobile-brand">
+                        <span className="sidebar-logo-mark">
+                            <Briefcase size={16} strokeWidth={2.2} />
+                        </span>
+                        <span className="mobile-brand-name">JobTracker</span>
+                    </NavLink>
+
+                    <button
+                        type="button"
+                        className="mobile-menu-button"
+                        onClick={() => setSidebarOpen(true)}
+                        aria-label="Open menu"
+                    >
+                        <Menu size={20} />
+                    </button>
+                </header>
 
                 {/* Page content */}
                 <main className="page-content">

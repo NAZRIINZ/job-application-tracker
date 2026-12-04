@@ -116,14 +116,18 @@ export default function JobList() {
   return (
     <div className="page-container">
       {/* Page header */}
-      <div className="page-header">
+      <div className="page-header jobs-page-header">
         <div>
           <h1 className="page-title">My Applications</h1>
           <p className="page-subtitle">
             {pagination.totalJobs || 0} total application{pagination.totalJobs !== 1 ? 's' : ''}
           </p>
         </div>
-        <Link to="/jobs/new" className="btn btn-primary">+ Add Application</Link>
+        <div className="jobs-header-actions">
+          <Link to="/jobs/new" className="btn btn-primary jobs-add-btn">
+            + Add Application
+          </Link>
+        </div>
       </div>
 
       {/* Search and filters */}

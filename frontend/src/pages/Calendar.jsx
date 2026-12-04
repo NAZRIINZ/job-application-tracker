@@ -735,7 +735,7 @@ export default function CalendarPage() {
                           </div>
                       )}
                   </div>
-          <Link to="/jobs/new" className="jd-add-event">+ Add Event</Link>
+          <Link to="/jobs/new" className="jd-add-event">+ Add Application</Link>
           <Link to="/interviews" className="jd-manage-interviews">Manage Interviews →</Link>
           <div className="jd-pro-tip"><strong>💡 Pro Tip</strong><p>Use the calendar filters to view applications, interviews, follow‑ups and wishlist activities separately.</p></div>
         </aside>

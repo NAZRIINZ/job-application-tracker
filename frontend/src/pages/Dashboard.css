@@ -1096,11 +1096,14 @@
         margin-left: auto;
         display: flex;
         justify-content: flex-end;
+        padding: 6px 6px 0 0;
+        overflow: visible;
     }
 
     .jd-notification-bell {
         width: 40px;
         height: 40px;
+        overflow: visible;
     }
     .jd-stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1564,32 +1567,43 @@
 /* Notification bell wrapper */
 .jd-notification-top {
     position: relative;
+    display: flex;
+    align-items: center;
+    padding: 6px 6px 0 0;
+    overflow: visible;
+    z-index: 1001;
 }
 
 /* Notification bell */
 .jd-notification-bell {
     position: relative;
+    overflow: visible;
     cursor: pointer;
 }
 
 /* Unread notification count */
 .jd-notification-badge {
     position: absolute;
-    top: -7px;
-    right: -7px;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    display: flex;
+    top: -5px;
+    right: -5px;
+    z-index: 10;
+    min-width: 21px;
+    height: 21px;
+    padding: 0 6px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     background-color: #ef4444;
     color: #ffffff;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
-    border-radius: 50px;
-    border: 2px solid white;
+    border-radius: 999px;
+    border: 2px solid #ffffff;
     line-height: 1;
+    white-space: nowrap;
+    box-sizing: border-box;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.35);
 }
 
 /* ==========================================

@@ -503,42 +503,48 @@ export default function Interviews() {
 
   return (
     <div className={`page-container ${viewMode === 'calendar' ? 'interviews-calendar-page' : ''}`}>
-      {/* Page header — aligned with My Applications */}
-      <div className="page-header">
+      {/* Page header — exact same structure & alignment as My Applications */}
+      <div className="page-header jobs-page-header interviews-page-header">
         <div>
           <h1 className="page-title">Interviews</h1>
           <p className="page-subtitle">
             {interviews.length} total interview{interviews.length !== 1 ? 's' : ''}
           </p>
         </div>
-
-        <div className="interviews-header-actions">
-          <div className="interviews-view-toggle" role="tablist" aria-label="Interview view">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'list'}
-              className={`interviews-view-btn ${viewMode === 'list' ? 'active' : ''}`}
-              onClick={() => setViewMode('list')}
-            >
-              <List size={15} />
-              <span>List View</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={viewMode === 'calendar'}
-              className={`interviews-view-btn ${viewMode === 'calendar' ? 'active' : ''}`}
-              onClick={() => setViewMode('calendar')}
-            >
-              <CalendarDays size={15} />
-              <span>Calendar View</span>
-            </button>
-          </div>
-
-          <button className="btn btn-primary interviews-schedule-btn" onClick={() => openAddForm()}>
+        <div className="jobs-header-actions">
+          <button
+            type="button"
+            className="btn btn-primary jobs-add-btn interviews-schedule-btn"
+            onClick={() => openAddForm()}
+          >
             <Plus size={16} aria-hidden="true" />
             <span>Schedule Interview</span>
+          </button>
+        </div>
+      </div>
+
+      {/* View mode toggle */}
+      <div className="interviews-view-bar">
+        <div className="interviews-view-toggle" role="tablist" aria-label="Interview view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'list'}
+            className={`interviews-view-btn ${viewMode === 'list' ? 'active' : ''}`}
+            onClick={() => setViewMode('list')}
+          >
+            <List size={15} />
+            <span>List View</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={viewMode === 'calendar'}
+            className={`interviews-view-btn ${viewMode === 'calendar' ? 'active' : ''}`}
+            onClick={() => setViewMode('calendar')}
+          >
+            <CalendarDays size={15} />
+            <span>Calendar View</span>
           </button>
         </div>
       </div>

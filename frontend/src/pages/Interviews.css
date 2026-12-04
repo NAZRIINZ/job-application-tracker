@@ -3,6 +3,13 @@
    (Table, filter bar, badges, and cards reuse index.css classes)
    =============================================================== */
 
+.interviews-view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 14px;
+}
+
 .interviews-header-actions {
   display: flex;
   align-items: center;
@@ -432,19 +439,19 @@
     font-size: 0.78rem;
   }
 
-  .interviews-header-actions {
+  .interviews-view-bar {
+    margin-bottom: 10px;
+  }
+
+  .interviews-view-toggle {
     width: 100%;
-    justify-content: space-between;
-    gap: 8px;
+    justify-content: center;
   }
 
   .interviews-view-btn {
-    padding: 5px 9px;
-    font-size: 12px;
-  }
-
-  .interviews-calendar-page .interviews-schedule-btn {
-    padding: 7px 11px;
+    flex: 1;
+    justify-content: center;
+    padding: 6px 10px;
     font-size: 12px;
   }
 
