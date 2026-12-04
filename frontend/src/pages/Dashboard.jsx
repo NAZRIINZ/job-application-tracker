@@ -1,19 +1,28 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { LoadingSpinner } from '../components/Layout'
+import { LoadingSpinner, StatusBadge } from '../components/Layout'
 import JobProgress from '../components/JobProgress'
 import Notifications from '../components/Notifications'
 import API_URL from '../api'
-import './Dashboard.css' 
-import { fetchNotifications,markAllNotificationsRead } from '../components/notificationService'
+import './Dashboard.css'
+import { fetchNotifications, markAllNotificationsRead } from '../components/notificationService'
+import { formatInterviewDate, formatInterviewTime } from '../utils/interviewFormUtils'
 import {
     CalendarDays,
+    CalendarPlus,
     BriefcaseBusiness,
     Users,
     Clock,
-    Heart, Bell,
+    Bell,
     X,
+    Plus,
+    ArrowRight,
+    Trophy,
+    XCircle,
+    Send,
+    BellRing,
+    Briefcase,
 } from 'lucide-react'
 
 // ------------------------------------------------------------
@@ -533,6 +542,49 @@ export default function Dashboard() {
             .slice(0, 3);
     }, [events, currentTime]);
 
+    const recentJobs = useMemo(() => {
+        return [...jobs]
+            .sort((a, b) => {
+                const dateA = new Date(a.created_at || a.application_date || 0).getTime();
+                const dateB = new Date(b.created_at || b.application_date || 0).getTime();
+                return dateB - dateA;
+            })
+            .slice(0, 5);
+    }, [jobs]);
+
+    const upcomingInterviews = useMemo(() => {
+        const todayKey = toDateKey(currentTime);
+        return [...interviews]
+            .filter(item => {
+                const key = toDateKey(item.interview_date);
+                const result = String(item.result || 'Scheduled').toLowerCase();
+                return key && key >= todayKey && result !== 'cancelled';
+            })
+            .sort((a, b) => {
+                const keyA = `${toDateKey(a.interview_date)}T${a.interview_time || '23:59'}`;
+                const keyB = `${toDateKey(b.interview_date)}T${b.interview_time || '23:59'}`;
+                return keyA.localeCompare(keyB);
+            })
+            .slice(0, 3);
+    }, [interviews, currentTime]);
+
+    const followUpReminders = useMemo(() => {
+        const todayKey = toDateKey(currentTime);
+        return jobs
+            .filter(job => Boolean(toDateKey(job.follow_up_date)))
+            .map(job => {
+                const dateKey = toDateKey(job.follow_up_date);
+                return {
+                    ...job,
+                    followUpKey: dateKey,
+                    isOverdue: dateKey < todayKey,
+                    isToday: dateKey === todayKey,
+                };
+            })
+            .sort((a, b) => a.followUpKey.localeCompare(b.followUpKey))
+            .slice(0, 4);
+    }, [jobs, currentTime]);
+
     const selectedDateEvents = filteredEvents.filter(
         event => event.date === selectedDate
     )
@@ -613,32 +665,38 @@ export default function Dashboard() {
         {
             label: 'Total Applied',
             value: stats?.total || 0,
-            color: 'purple'
+            color: 'purple',
+            icon: BriefcaseBusiness,
         },
         {
             label: 'In Progress',
             value: stats?.applied || 0,
-            color: 'blue'
+            color: 'blue',
+            icon: Send,
         },
         {
             label: 'Interviews',
             value: stats?.interviews || 0,
-            color: 'cyan'
+            color: 'cyan',
+            icon: Users,
         },
         {
             label: 'Offers Received',
             value: stats?.offers || 0,
-            color: 'green'
+            color: 'green',
+            icon: Trophy,
         },
         {
             label: 'Rejected',
             value: stats?.rejected || 0,
-            color: 'red'
+            color: 'red',
+            icon: XCircle,
         },
         {
             label: 'Follow-ups Due',
             value: stats?.upcoming_followups || 0,
-            color: 'orange'
+            color: 'orange',
+            icon: Clock,
         },
     ]
 
@@ -666,8 +724,19 @@ export default function Dashboard() {
                     <p>Here's your job search overview</p>
                 </div>
 
+                <div className="jd-header-actions">
+                    <div className="jd-quick-actions" aria-label="Quick actions">
+                        <Link to="/jobs/new" className="btn btn-primary btn-sm">
+                            <Plus size={15} />
+                            <span>Add Application</span>
+                        </Link>
+                        <Link to="/interviews" className="btn btn-secondary btn-sm">
+                            <CalendarPlus size={15} />
+                            <span>Schedule Interview</span>
+                        </Link>
+                    </div>
 
-                <div className="jd-notification-top" ref={notificationRef}>
+                    <div className="jd-notification-top" ref={notificationRef}>
                     <button
                         type="button"
                         className="jd-notification-bell"
@@ -685,7 +754,7 @@ export default function Dashboard() {
                     </button>
 
                     {showNotificationPanel && (
-                        <div className="jd-notification-dropdown">
+                        <div className="jd-notification-dropdown" role="region" aria-label="Notifications panel">
 
                             <div className="jd-notification-dropdown-header">
                                 <h3>Notifications</h3>
@@ -706,6 +775,7 @@ export default function Dashboard() {
 
                         </div>
                     )}
+                    </div>
                 </div>
 
             </div>
@@ -720,17 +790,25 @@ export default function Dashboard() {
             <div className="jd-stats-calendar-grid">
                 {/* Left: Statistics (2 columns x 3 rows) */}
                 <div className="jd-stats-grid">
-                    {statCards.map(card => (
-                        <div
-                            className={`jd-stat-card ${card.color}`}
-                            key={card.label}
-                        >
-                            <div className="jd-stat-info">
-                                <p>{card.label}</p>
-                                <strong>{card.value}</strong>
+                    {statCards.map(card => {
+                        const Icon = card.icon;
+                        return (
+                            <div
+                                className={`jd-stat-card ${card.color}`}
+                                key={card.label}
+                            >
+                                <div className="jd-stat-row">
+                                    <div className="jd-stat-info">
+                                        <p>{card.label}</p>
+                                        <strong>{card.value}</strong>
+                                    </div>
+                                    <span className={`jd-stat-icon ${card.color}`} aria-hidden="true">
+                                        <Icon size={20} />
+                                    </span>
+                                </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 {/* Right: Calendar Summary */}
@@ -741,36 +819,191 @@ export default function Dashboard() {
                         </div>
                         <Link to="/calendar" className="jd-view-calendar">View Calendar →</Link>
                     </div>
-                    {/*<div className="jd-summary-count">{upcomingEvents.length}</div>*/}
                     <div className="jd-summary-label">Upcoming Events</div>
                     <hr className="jd-summary-divider" />
 
                     <div className="jd-upcoming-events">
                         {upcomingEvents.length === 0 ? (
                             <div className="jd-no-events">
-                                No upcoming events
+                                No upcoming interviews or follow-ups scheduled.
                             </div>
                         ) : (
                             upcomingEvents.map(event => (
-                                <div
+                                <Link
                                     key={event.id}
-                                    className="jd-upcoming-item"
+                                    to={event.url}
+                                    className="jd-upcoming-item jd-upcoming-link"
                                 >
                                     <span className={`jd-upcoming-dot ${event.type}`} />
 
-                                    <span className="jd-upcoming-type">
-                                        {event.type.charAt(0).toUpperCase() + event.type.slice(1)}
-                                    </span>
+                                    <div className="jd-upcoming-main">
+                                        <span className="jd-upcoming-type">
+                                            {event.title}
+                                        </span>
+                                        <small className="jd-upcoming-sub">
+                                            {event.type === 'interview' ? 'Interview' : 'Follow-up'} · {event.subtitle}
+                                        </small>
+                                    </div>
 
                                     <span className="jd-upcoming-date">
                                         {formatDate(event.date)}
                                     </span>
-                                </div>
+                                </Link>
                             ))
                         )}
                     </div>
+                </div>
+            </div>
 
-                       
+            {/* Recent Applications + Interviews & Follow-up Reminders */}
+            <div className="jd-overview-grid">
+                {/* Recent Job Applications */}
+                <section className="jd-overview-card" aria-labelledby="recent-apps-heading">
+                    <div className="jd-overview-header">
+                        <div className="jd-overview-title-group">
+                            <span className="jd-overview-icon" aria-hidden="true">
+                                <Briefcase size={18} />
+                            </span>
+                            <div>
+                                <h2 id="recent-apps-heading">Recent Applications</h2>
+                                <p>Your latest tracked job submissions</p>
+                            </div>
+                        </div>
+                        <Link to="/jobs" className="jd-view-all-link">
+                            <span>View All</span>
+                            <ArrowRight size={14} />
+                        </Link>
+                    </div>
+
+                    {recentJobs.length === 0 ? (
+                        <div className="jd-overview-empty">
+                            <p>No job applications yet.</p>
+                            <Link to="/jobs/new" className="btn btn-primary btn-sm">
+                                <Plus size={14} />
+                                <span>Add First Application</span>
+                            </Link>
+                        </div>
+                    ) : (
+                        <div className="jd-recent-list">
+                            {recentJobs.map(job => (
+                                <Link
+                                    key={job.id}
+                                    to={`/jobs/${job.id}/edit`}
+                                    className="jd-recent-item"
+                                >
+                                    <div className="jd-recent-avatar" aria-hidden="true">
+                                        {(job.company_name || 'CO').slice(0, 2).toUpperCase()}
+                                    </div>
+                                    <div className="jd-recent-info">
+                                        <strong>{job.job_title || 'Untitled Role'}</strong>
+                                        <span>
+                                            {job.company_name || 'Company'} · {formatDate(toDateKey(job.application_date || job.created_at))}
+                                        </span>
+                                    </div>
+                                    <StatusBadge status={job.status} />
+                                </Link>
+                            ))}
+                        </div>
+                    )}
+                </section>
+
+                {/* Interview Summaries & Follow-up Reminders */}
+                <div className="jd-overview-side-stack">
+                    <section className="jd-overview-card" aria-labelledby="interview-summary-heading">
+                        <div className="jd-overview-header">
+                            <div className="jd-overview-title-group">
+                                <span className="jd-overview-icon cyan" aria-hidden="true">
+                                    <Users size={18} />
+                                </span>
+                                <div>
+                                    <h2 id="interview-summary-heading">Upcoming Interviews</h2>
+                                    <p>Next scheduled rounds</p>
+                                </div>
+                            </div>
+                            <Link to="/interviews" className="jd-view-all-link">
+                                <span>Manage</span>
+                                <ArrowRight size={14} />
+                            </Link>
+                        </div>
+
+                        {upcomingInterviews.length === 0 ? (
+                            <div className="jd-overview-empty compact">
+                                <p>No upcoming interviews scheduled.</p>
+                                <Link to="/interviews" className="btn btn-secondary btn-sm">
+                                    Schedule Interview
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="jd-summary-stack">
+                                {upcomingInterviews.map(interview => (
+                                    <Link
+                                        key={interview.id}
+                                        to="/interviews"
+                                        className="jd-summary-row"
+                                    >
+                                        <div className="jd-summary-row-main">
+                                            <strong>{interview.company_name || 'Company'}</strong>
+                                            <span>
+                                                {interview.job_title || 'Role'} · {interview.interview_type || 'Interview'}
+                                            </span>
+                                        </div>
+                                        <div className="jd-summary-row-meta">
+                                            <span className="jd-summary-date">
+                                                {formatInterviewDate(interview.interview_date)}
+                                            </span>
+                                            {interview.interview_time && (
+                                                <small>{formatInterviewTime(interview.interview_time)}</small>
+                                            )}
+                                        </div>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+
+                    <section className="jd-overview-card" aria-labelledby="followup-reminders-heading">
+                        <div className="jd-overview-header">
+                            <div className="jd-overview-title-group">
+                                <span className="jd-overview-icon orange" aria-hidden="true">
+                                    <BellRing size={18} />
+                                </span>
+                                <div>
+                                    <h2 id="followup-reminders-heading">Follow-up Reminders</h2>
+                                    <p>Applications needing a check-in</p>
+                                </div>
+                            </div>
+                            <Link to="/calendar" className="jd-view-all-link">
+                                <span>Calendar</span>
+                                <ArrowRight size={14} />
+                            </Link>
+                        </div>
+
+                        {followUpReminders.length === 0 ? (
+                            <div className="jd-overview-empty compact">
+                                <p>No follow-up dates set.</p>
+                            </div>
+                        ) : (
+                            <div className="jd-summary-stack">
+                                {followUpReminders.map(job => (
+                                    <Link
+                                        key={job.id}
+                                        to={`/jobs/${job.id}/edit`}
+                                        className="jd-summary-row"
+                                    >
+                                        <div className="jd-summary-row-main">
+                                            <strong>{job.company_name || 'Company'}</strong>
+                                            <span>{job.job_title || 'Role'}</span>
+                                        </div>
+                                        <div className="jd-summary-row-meta">
+                                            <span className={`jd-followup-badge ${job.isOverdue ? 'overdue' : job.isToday ? 'today' : ''}`}>
+                                                {job.isOverdue ? 'Overdue' : job.isToday ? 'Today' : formatDate(job.followUpKey)}
+                                            </span>
+                                        </div>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </section>
                 </div>
             </div>
 

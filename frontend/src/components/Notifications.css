@@ -99,15 +99,15 @@
     }
 
         .notifications .title-left > svg {
-            color: #0284c7;
+            color: var(--primary, #4f46e5);
             flex-shrink: 0;
         }
 
     .notifications h3 {
         margin: 0;
-        font-size: 17px;
-        font-weight: 750;
-        color: #172b4d;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--text-primary, #0f172a);
     }
 
     /* Unread count */
@@ -160,11 +160,11 @@
         /* Unread notification */
 
         .notifications .item.unread {
-            background: #f5faff;
+            background: var(--primary-subtle, #eef2ff);
         }
 
             .notifications .item.unread:hover {
-                background: #edf6ff;
+                background: #e0e7ff;
             }
 
             .notifications .item.unread::before {
@@ -175,7 +175,7 @@
                 width: 4px;
                 height: 28px;
                 border-radius: 5px;
-                background: #0ea5e9;
+                background: var(--primary, #4f46e5);
             }
 
     /* Icon container */
@@ -185,15 +185,15 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        width: 44px;
-        height: 44px;
+        width: 42px;
+        height: 42px;
         border-radius: 12px;
-        background: #eaf6ff;
-        color: #0284c7;
+        background: var(--primary-subtle, #eef2ff);
+        color: var(--primary, #4f46e5);
     }
 
     .notifications .item.unread .icon {
-        background: #dff1ff;
+        background: var(--primary-light, #e0e7ff);
     }
 
     /* Notification content */

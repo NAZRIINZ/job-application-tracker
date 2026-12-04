@@ -131,10 +131,13 @@ export default function JobList() {
         <div className="card-body" style={{ padding: '16px 20px' }}>
           <div className="filters-bar">
             <div className="search-box">
-              <span className="search-icon">🔍</span>
+              <span className="search-icon" aria-hidden="true">
+                <Search size={16} />
+              </span>
               <input
                 type="text"
                 className="form-control"
+                aria-label="Search job applications"
                 placeholder="Search by company, title, or location..."
                 value={searchInput}
                 onChange={e => setSearchInput(e.target.value)}
@@ -143,6 +146,7 @@ export default function JobList() {
             <div className="filter-select">
               <select
                 className="form-control"
+                aria-label="Filter by status"
                 value={status}
                 onChange={handleStatusChange}
               >
@@ -186,6 +190,7 @@ export default function JobList() {
                       </div>
                       {(search || status || fromDate || toDate) && (
               <button
+                type="button"
                 className="btn btn-secondary"
                               onClick={() => {
                                   setSearchInput('')
@@ -196,7 +201,8 @@ export default function JobList() {
                                   setPage(1)
                               }}
               >
-                ✕ Clear
+                <X size={15} />
+                <span>Clear</span>
               </button>
             )}
           </div>
@@ -218,7 +224,9 @@ export default function JobList() {
         /* Empty state */
         <div className="card jobs-empty-card">
           <div className="empty-state">
-               <div className="empty-icon">{search || status || fromDate || toDate ? '🔍' : '📋'}</div>
+            <div className="empty-icon" aria-hidden="true">
+              {search || status || fromDate || toDate ? <Search size={26} /> : <ClipboardList size={26} />}
+            </div>
             <p className="empty-title">
                  {search || status || fromDate || toDate? 'No matching applications': 'No applications yet'}
             </p>
@@ -272,11 +280,13 @@ export default function JobList() {
                         <span className="text-sm">{formatDate(job.application_date)}</span>
                       </td>
                       <td>
-                        <span className={`text-sm ${isOverdue(job.follow_up_date) ? '' : ''}`}
-                          style={{ color: isOverdue(job.follow_up_date) ? '#ef4444' : 'inherit' }}
+                        <span className="text-sm"
+                          style={{ color: isOverdue(job.follow_up_date) ? 'var(--danger)' : 'inherit' }}
                         >
                           {job.follow_up_date ? formatDate(job.follow_up_date) : '—'}
-                          {isOverdue(job.follow_up_date) && ' ⚠'}
+                          {isOverdue(job.follow_up_date) && (
+                            <span className="overdue-pill">Overdue</span>
+                          )}
                         </span>
                       </td>
                       <td>
@@ -291,24 +301,28 @@ export default function JobList() {
                               rel="noopener noreferrer"
                               className="btn btn-icon"
                               title="Open job link"
+                              aria-label={`Open job link for ${job.company_name}`}
                             >
-                              🔗
+                              <ExternalLink size={15} />
                             </a>
                           )}
                           <button
+                            type="button"
                             className="btn btn-icon"
-                            title="Edit"
+                            title="Edit application"
+                            aria-label={`Edit ${job.company_name}`}
                             onClick={() => navigate(`/jobs/${job.id}/edit`)}
                           >
-                            ✏️
+                            <Pencil size={15} />
                           </button>
                           <button
-                            className="btn btn-icon"
-                            title="Delete"
+                            type="button"
+                            className="btn btn-icon btn-icon-danger"
+                            title="Delete application"
+                            aria-label={`Delete ${job.company_name}`}
                             onClick={() => openDeleteModal(job)}
-                            style={{ color: '#ef4444' }}
                           >
-                            🗑️
+                            <Trash2 size={15} />
                           </button>
                         </div>
                       </td>

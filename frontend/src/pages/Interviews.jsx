@@ -23,7 +23,9 @@ import {
   ExternalLink,
   List,
   Pencil,
+  Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import './Interviews.css';
 
@@ -324,10 +326,13 @@ export default function Interviews() {
           <div className="card-body" style={{ padding: '16px 20px' }}>
             <div className="filters-bar">
               <div className="search-box">
-                <span className="search-icon">🔍</span>
+                <span className="search-icon" aria-hidden="true">
+                  <Search size={16} />
+                </span>
                 <input
                   type="text"
                   className="form-control"
+                  aria-label="Search interviews"
                   placeholder="Search by company, position, type, or interviewer..."
                   value={search}
                   onChange={e => setSearch(e.target.value)}
@@ -359,7 +364,8 @@ export default function Interviews() {
                     setResultFilter('');
                   }}
                 >
-                  ✕ Clear
+                  <X size={15} />
+                  <span>Clear</span>
                 </button>
               )}
             </div>
@@ -385,7 +391,9 @@ export default function Interviews() {
       ) : filteredInterviews.length === 0 ? (
         <div className="card jobs-empty-card">
           <div className="empty-state">
-            <div className="empty-icon">{hasFilters ? '🔍' : '📅'}</div>
+            <div className="empty-icon" aria-hidden="true">
+              {hasFilters ? <Search size={26} /> : <CalendarDays size={26} />}
+            </div>
             <p className="empty-title">
               {hasFilters ? 'No matching interviews' : 'No interviews yet'}
             </p>
@@ -501,6 +509,7 @@ export default function Interviews() {
                             type="button"
                             className="btn btn-icon"
                             title="Edit interview"
+                            aria-label={`Edit interview for ${company}`}
                             onClick={() => openEditForm(interview)}
                           >
                             <Pencil size={15} />
@@ -508,8 +517,9 @@ export default function Interviews() {
 
                           <button
                             type="button"
-                            className="btn btn-icon"
+                            className="btn btn-icon btn-icon-danger"
                             title="Delete interview"
+                            aria-label={`Delete interview for ${company}`}
                             onClick={() =>
                               setDeleteModal({
                                 open: true,
@@ -517,7 +527,6 @@ export default function Interviews() {
                                 label: `${company} (${parsed.interview_type})`,
                               })
                             }
-                            style={{ color: '#ef4444' }}
                           >
                             <Trash2 size={15} />
                           </button>
