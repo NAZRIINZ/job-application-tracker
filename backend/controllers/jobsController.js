@@ -78,16 +78,29 @@ async function getJobs(req, res) {
     const totalJobs = countRows[0].total;
 
       // Fetch job records
-    const dataQuery = `
-      SELECT
-        id, company_name, job_title, location, salary,
-        application_date, status, job_link, notes, follow_up_date,
-        created_at, updated_at
-      FROM JobApplications
-      ${whereConditions}
-      ORDER BY ${safeSortBy} ${sortDir}
-      LIMIT ? OFFSET ?
-    `;
+      const dataQuery = `
+  SELECT
+    id,
+    company_name,
+    job_title,
+    job_type,
+    work_mode,
+    location,
+    salary,
+    application_date,
+    status,
+    job_description,
+    job_link,
+    notes,
+    additional_details,
+    follow_up_date,
+    created_at,
+    updated_at
+  FROM JobApplications
+  ${whereConditions}
+  ORDER BY ${safeSortBy} ${sortDir}
+  LIMIT ? OFFSET ?
+`;
       //It copies all the values from whereParams into a new array.
     const [jobs] = await pool.execute(dataQuery, [...whereParams, limit, offset]);
       //Send response
@@ -120,15 +133,28 @@ async function getJobById(req, res) {
       return res.status(400).json({ success: false, message: 'Invalid job ID.' });
     }
    // Fetch job from database
-    const [rows] = await pool.execute(
-      `SELECT
-         id, company_name, job_title, location, salary,
-         application_date, status, job_link, notes, follow_up_date,
-         created_at, updated_at
-       FROM JobApplications
-       WHERE id = ? AND user_id = ?`,
-      [jobId, req.user.id]
-    );
+      const [rows] = await pool.execute(
+          `SELECT
+     id,
+     company_name,
+     job_title,
+     job_type,
+     work_mode,
+     location,
+     salary,
+     application_date,
+     status,
+     job_description,
+     job_link,
+     notes,
+     additional_details,
+     follow_up_date,
+     created_at,
+     updated_at
+   FROM JobApplications
+   WHERE id = ? AND user_id = ?`,
+          [jobId, req.user.id]
+      );
 
     // Check if job exists and belongs to this user
     if (rows.length === 0) {
@@ -148,17 +174,21 @@ async function getJobById(req, res) {
 // ============================================================
 async function createJob(req, res) {
   try {
-    const {
-      company_name,
-      job_title,
-      location,
-      salary,
-      application_date,
-      status,
-      job_link,
-      notes,
-      follow_up_date,
-    } = req.body;
+      const {
+          company_name,
+          job_title,
+          job_type,
+          work_mode,
+          location,
+          salary,
+          application_date,
+          status,
+          job_description,
+          job_link,
+          notes,
+          additional_details,
+          follow_up_date,
+      } = req.body;
 
     // Validate required fields
     if (!company_name || !job_title || !application_date) {
@@ -194,33 +224,68 @@ async function createJob(req, res) {
     }
 
     // Insert new application into database
-    const [result] = await pool.execute(
-      `INSERT INTO JobApplications
-         (user_id, company_name, job_title, location, salary,
-          application_date, status, job_link, notes, follow_up_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        req.user.id,
-        company_name.trim(),
-        job_title.trim(),
-        location ? location.trim() : null,
-        salary ? salary.trim() : null,
-        application_date,
-        jobStatus,
-        job_link ? job_link.trim() : null,
-        notes ? notes.trim() : null,
-        follow_up_date || null,
-      ]
-    );
+      const [result] = await pool.execute(
+          `INSERT INTO JobApplications
+    (
+      user_id,
+      company_name,
+      job_title,
+      job_type,
+      work_mode,
+      location,
+      salary,
+      application_date,
+      status,
+      job_description,
+      job_link,
+      notes,
+      additional_details,
+      follow_up_date
+    )
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+              req.user.id,
+              company_name.trim(),
+              job_title.trim(),
+              job_type ? job_type.trim() : null,
+              work_mode ? work_mode.trim() : null,
+              location ? location.trim() : null,
+              salary ? salary.trim() : null,
+              application_date,
+              jobStatus,
+              job_description ? job_description.trim() : null,
+              job_link ? job_link.trim() : null,
+              notes ? notes.trim() : null,
+              additional_details ? additional_details.trim() : null,
+              follow_up_date || null,
+          ]
+      );
 
     // Retrieve the newly inserted job using result.insertId
-    const newJobId = result.insertId;
-    const [newJobRows] = await pool.execute(
-      `SELECT id, company_name, job_title, status, application_date, created_at
-       FROM JobApplications
-       WHERE id = ?`,
-      [newJobId]
-    );
+    
+      const newJobId = result.insertId;
+
+      const [newJobRows] = await pool.execute(
+          `SELECT
+     id,
+     company_name,
+     job_title,
+     job_type,
+     work_mode,
+     location,
+     salary,
+     application_date,
+     status,
+     job_description,
+     job_link,
+     notes,
+     additional_details,
+     follow_up_date,
+     created_at
+   FROM JobApplications
+   WHERE id = ?`,
+          [newJobId]
+      );
       // Create notification when a new application is added
       try {
           await addNotification(
@@ -264,6 +329,7 @@ async function createJob(req, res) {
 // ============================================================
 // UPDATE JOB - PUT /api/jobs/:id
 // ============================================================
+
 async function updateJob(req, res) {
     try {
         const jobId = parseInt(req.params.id, 10);
@@ -278,26 +344,76 @@ async function updateJob(req, res) {
         const {
             company_name,
             job_title,
+            job_type,
+            work_mode,
             location,
             salary,
             application_date,
             status,
+            job_description,
             job_link,
             notes,
+            additional_details,
             follow_up_date,
         } = req.body;
 
         // Validate required fields
-        if (!company_name || !job_title) {
+        if (
+            Object.prototype.hasOwnProperty.call(req.body, 'company_name') &&
+            !company_name?.trim()
+        ) {
             return res.status(400).json({
                 success: false,
-                message: 'Company name and job title are required.',
+                message: 'Company name cannot be empty.',
             });
         }
 
-        // Check application date only when it is included in the request
+        if (
+            Object.prototype.hasOwnProperty.call(req.body, 'job_title') &&
+            !job_title?.trim()
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: 'Job title cannot be empty.',
+            });
+        }
+
+        // Check whether optional fields were included
+        const hasCompanyName =
+            Object.prototype.hasOwnProperty.call(req.body, 'company_name');
+
+        const hasJobTitle =
+            Object.prototype.hasOwnProperty.call(req.body, 'job_title');
+
+        const hasJobType =
+            Object.prototype.hasOwnProperty.call(req.body, 'job_type');
+
+        const hasWorkMode =
+            Object.prototype.hasOwnProperty.call(req.body, 'work_mode');
+
+        const hasLocation =
+            Object.prototype.hasOwnProperty.call(req.body, 'location');
+
+        const hasSalary =
+            Object.prototype.hasOwnProperty.call(req.body, 'salary');
+
         const hasApplicationDate =
             Object.prototype.hasOwnProperty.call(req.body, 'application_date');
+
+        const hasStatus =
+            Object.prototype.hasOwnProperty.call(req.body, 'status');
+
+        const hasJobDescription =
+            Object.prototype.hasOwnProperty.call(req.body, 'job_description');
+
+        const hasJobLink =
+            Object.prototype.hasOwnProperty.call(req.body, 'job_link');
+
+        const hasNotes =
+            Object.prototype.hasOwnProperty.call(req.body, 'notes');
+
+        const hasAdditionalDetails =
+            Object.prototype.hasOwnProperty.call(req.body, 'additional_details');
 
         const hasFollowUpDate =
             Object.prototype.hasOwnProperty.call(req.body, 'follow_up_date');
@@ -310,6 +426,13 @@ async function updateJob(req, res) {
         }
 
         // Validate status
+        if (hasStatus && !status) {
+            return res.status(400).json({
+                success: false,
+                message: 'Status cannot be empty.',
+            });
+        }
+
         if (status && !VALID_STATUSES.includes(status)) {
             return res.status(400).json({
                 success: false,
@@ -319,11 +442,11 @@ async function updateJob(req, res) {
 
         const pool = getPool();
 
-        // Verify that the job belongs to the logged-in user
+        // Fetch existing job and verify ownership
         const [existing] = await pool.execute(
-            `SELECT id, status, company_name, job_title
-       FROM JobApplications
-       WHERE id = ? AND user_id = ?`,
+            `SELECT *
+             FROM JobApplications
+             WHERE id = ? AND user_id = ?`,
             [jobId, req.user.id]
         );
 
@@ -334,34 +457,87 @@ async function updateJob(req, res) {
             });
         }
 
-        const oldStatus = existing[0].status;
-        const newStatus = status || oldStatus;
+        const oldJob = existing[0];
+
+        const oldStatus = oldJob.status;
+        const newStatus = hasStatus ? status : oldStatus;
+
+        // Preserve existing values when fields are omitted.
+        // Empty strings or null values clear optional fields.
+
+        const updatedCompanyName = hasCompanyName
+            ? company_name.trim()
+            : oldJob.company_name;
+
+        const updatedJobTitle = hasJobTitle
+            ? job_title.trim()
+            : oldJob.job_title;
+
+        const updatedJobType = hasJobType
+            ? (job_type || '').trim() || null
+            : oldJob.job_type;
+
+        const updatedWorkMode = hasWorkMode
+            ? (work_mode || '').trim() || null
+            : oldJob.work_mode;
+
+        const updatedLocation = hasLocation
+            ? (location || '').trim() || null
+            : oldJob.location;
+
+        const updatedSalary = hasSalary
+            ? (salary || '').trim() || null
+            : oldJob.salary;
+
+        const updatedJobDescription = hasJobDescription
+            ? (job_description || '').trim() || null
+            : oldJob.job_description;
+
+        const updatedJobLink = hasJobLink
+            ? (job_link || '').trim() || null
+            : oldJob.job_link;
+
+        const updatedNotes = hasNotes
+            ? (notes || '').trim() || null
+            : oldJob.notes;
+
+        const updatedAdditionalDetails = hasAdditionalDetails
+            ? (additional_details || '').trim() || null
+            : oldJob.additional_details;
 
         // Update job details
         await pool.execute(
             `UPDATE JobApplications
-       SET
-         company_name = ?,
-         job_title = ?,
-         location = ?,
-         salary = ?,
-         application_date = IF(?, ?, application_date),
-         status = ?,
-         job_link = ?,
-         notes = ?,
-         follow_up_date = IF(?, ?, follow_up_date),
-         updated_at = NOW()
-       WHERE id = ? AND user_id = ?`,
+             SET
+                company_name = ?,
+                job_title = ?,
+                job_type = ?,
+                work_mode = ?,
+                location = ?,
+                salary = ?,
+                application_date = IF(?, ?, application_date),
+                status = ?,
+                job_description = ?,
+                job_link = ?,
+                notes = ?,
+                additional_details = ?,
+                follow_up_date = IF(?, ?, follow_up_date),
+                updated_at = NOW()
+             WHERE id = ? AND user_id = ?`,
             [
-                company_name.trim(),
-                job_title.trim(),
-                location ? location.trim() : null,
-                salary ? salary.trim() : null,
+                updatedCompanyName,
+                updatedJobTitle,
+                updatedJobType,
+                updatedWorkMode,
+                updatedLocation,
+                updatedSalary,
                 hasApplicationDate,
                 application_date || null,
                 newStatus,
-                job_link ? job_link.trim() : null,
-                notes ? notes.trim() : null,
+                updatedJobDescription,
+                updatedJobLink,
+                updatedNotes,
+                updatedAdditionalDetails,
                 hasFollowUpDate,
                 follow_up_date || null,
                 jobId,
@@ -376,7 +552,7 @@ async function updateJob(req, res) {
                     pool,
                     req.user.id,
                     'Application status updated',
-                    `${company_name.trim()} - Status changed from ${oldStatus} to ${newStatus}`,
+                    `${updatedCompanyName} - Status changed from ${oldStatus} to ${newStatus}`,
                     'status_changed'
                 );
             } else {
@@ -384,13 +560,17 @@ async function updateJob(req, res) {
                     pool,
                     req.user.id,
                     'Job application updated',
-                    `You updated the application details for ${company_name.trim()}`,
+                    `You updated the application details for ${updatedCompanyName}`,
                     'application_updated'
                 );
             }
         } catch (notificationError) {
-            console.error('Notification creation error:', notificationError.message);
+            console.error(
+                'Notification creation error:',
+                notificationError.message
+            );
         }
+
         // Send status update email if the status has changed
         if (oldStatus !== newStatus) {
             const [userRows] = await pool.execute(
@@ -402,12 +582,15 @@ async function updateJob(req, res) {
                 sendStatusUpdateEmail(
                     userRows[0].email,
                     userRows[0].name,
-                    company_name.trim(),
-                    job_title.trim(),
+                    updatedCompanyName,
+                    updatedJobTitle,
                     oldStatus,
                     newStatus
                 ).catch(err =>
-                    console.error('Status email error (non-blocking):', err.message)
+                    console.error(
+                        'Status email error (non-blocking):',
+                        err.message
+                    )
                 );
             }
         }
@@ -426,6 +609,7 @@ async function updateJob(req, res) {
         });
     }
 }
+
 
 
 // ============================================================

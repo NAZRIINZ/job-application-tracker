@@ -1,6 +1,7 @@
 
 // notificationService.js
 // Fetch notifications directly from the backend
+import API_URL from '../api';
 
 export async function fetchNotifications() {
     const token = localStorage.getItem('token');
@@ -10,11 +11,9 @@ export async function fetchNotifications() {
         return [];
     }
 
-    const baseUrl = import.meta.env.VITE_API_URL || '';
-
     try {
         const response = await fetch(
-            `${baseUrl}/api/jobs/notifications`,
+            `${API_URL}/api/jobs/notifications`,
             {
                 method: 'GET',
                 headers: {
@@ -87,11 +86,9 @@ export async function markAllNotificationsRead() {
         return false;
     }
 
-    const baseUrl = import.meta.env.VITE_API_URL || '';
-
     try {
         const response = await fetch(
-            `${baseUrl}/api/jobs/notifications/read-all`,
+            `${API_URL}/api/jobs/notifications/read-all`,
             {
                 method: 'PATCH',
                 headers: {

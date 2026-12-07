@@ -122,11 +122,17 @@ function Sidebar({ isOpen, onClose }) {
             <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
                 <div className="sidebar-header">
                     <NavLink to="/dashboard" className="sidebar-logo" onClick={onClose}>
-                        <Briefcase size={22} color="#4f46e5" />
+                        <span className="sidebar-logo-mark">
+                            <Briefcase size={18} strokeWidth={2.2} />
+                        </span>
                         <span>JobTracker</span>
                     </NavLink>
 
-                    <button className="sidebar-close" onClick={onClose}>
+                    <button
+                        className="sidebar-close"
+                        onClick={onClose}
+                        aria-label="Close navigation menu"
+                    >
                         <X size={18} />
                     </button>
                 </div>
@@ -173,10 +179,7 @@ function Sidebar({ isOpen, onClose }) {
 
                 <div className="sidebar-footer">
                     <div className="sidebar-user-info">
-                        <div
-                            className="user-avatar"
-                            style={{ background: '#4f46e5' }}
-                        >
+                        <div className="user-avatar">
                             {initials}
                         </div>
 
@@ -192,7 +195,8 @@ function Sidebar({ isOpen, onClose }) {
                     </div>
 
                     <button className="logout-btn" onClick={handleLogout}>
-                        <LogOut size={16} style={{ marginRight: 6 }} /> Logout
+                        <LogOut size={16} />
+                        <span>Logout</span>
                     </button>
                 </div>
             </aside>
@@ -245,14 +249,24 @@ export default function Layout({ children }) {
 
             <div className="main-content">
 
-                {/* Mobile sidebar button only */}
-                <button
-                    className="mobile-menu-button"
-                    onClick={() => setSidebarOpen(true)}
-                    aria-label="Open menu"
-                >
-                    <Menu size={22} />
-                </button>
+                {/* Mobile header with branding on top-left and menu button on top-right */}
+                <header className="mobile-header">
+                    <NavLink to="/dashboard" className="mobile-brand">
+                        <span className="sidebar-logo-mark">
+                            <Briefcase size={16} strokeWidth={2.2} />
+                        </span>
+                        <span className="mobile-brand-name">JobTracker</span>
+                    </NavLink>
+
+                    <button
+                        type="button"
+                        className="mobile-menu-button"
+                        onClick={() => setSidebarOpen(true)}
+                        aria-label="Open menu"
+                    >
+                        <Menu size={20} />
+                    </button>
+                </header>
 
                 {/* Page content */}
                 <main className="page-content">
