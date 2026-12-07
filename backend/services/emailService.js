@@ -335,19 +335,19 @@
 //};
 
 
- ============================================================
- emailService.js - All Email Notification Functions
- ============================================================
- Handles:
- 1. Welcome Email
- 2. Email Verification
- 3. Password Reset
- 4. Application Status Update
- 5. Follow-up Reminder
+// ============================================================
+// emailService.js - All Email Notification Functions
+ ////============================================================
+ //Handles:
+ //1. Welcome Email
+ //2. Email Verification
+ //3. Password Reset
+ //4. Application Status Update
+ //5. Follow-up Reminder
 
- Local: Gmail SMTP
- Render: Resend API
- ============================================================
+ //Local: Gmail SMTP
+ //Render: Resend API
+ //============================================================
 
 const path = require('path');
 require('dotenv').config({
