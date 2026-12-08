@@ -19,6 +19,9 @@ import {
   AlertTriangle,
   X,
   Eye,
+  ChevronRight,
+  ChevronDown,
+  Filter,
 } from 'lucide-react';
 
 const STATUS_OPTIONS = [
@@ -48,10 +51,12 @@ export default function CalendarPage() {
   });
   const [selectedDate, setSelectedDate] = useState(toDateKey(new Date()));
   const [selectedEventId, setSelectedEventId] = useState(null);
+  const [modalInitialMode, setModalInitialMode] = useState('details');
   const [toast, setToast] = useState(null);
 
   const toastTimerRef = useRef(null);
   const inFlightActionRef = useRef(false);
+  const detailsCardRef = useRef(null);
 
   const showToast = useCallback((type, message) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -71,9 +76,17 @@ export default function CalendarPage() {
   // Helper date functions (same as Dashboard)
   function toDateKey(value) {
     if (!value) return '';
-    const match = String(value).match(/^(\d{4}-\d{2}-\d{2})/);
+    if (value instanceof Date) {
+      if (Number.isNaN(value.getTime())) return '';
+      const year = value.getFullYear();
+      const month = String(value.getMonth() + 1).padStart(2, '0');
+      const day = String(value.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+    const str = String(value).trim();
+    const match = str.match(/^(\d{4}-\d{2}-\d{2})/);
     if (match) return match[1];
-    const date = new Date(value);
+    const date = new Date(str);
     if (Number.isNaN(date.getTime())) return '';
     const year = date.getFullYear();
     const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -239,10 +252,57 @@ export default function CalendarPage() {
     return result.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
   }, [jobs, interviews]);
 
+  function normalizeCalendarKeyPart(value) {
+    return String(value || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+  }
+
+  const jobsById = useMemo(() => {
+    const map = new Map();
+    jobs.forEach(job => {
+      if (job?.id != null) map.set(String(job.id), job);
+    });
+    return map;
+  }, [jobs]);
+
   const filteredEvents = useMemo(() => {
-    if (activeFilter === 'all') return events;
-    return events.filter(ev => ev.type === activeFilter);
-  }, [events, activeFilter]);
+    const baseEvents =
+      activeFilter === 'all'
+        ? events
+        : events.filter(ev => ev.type === activeFilter);
+
+    const getGroupKey = event => {
+      const dateKey = toDateKey(event.date);
+      if (!dateKey) return '';
+
+      const linkedJob = event.jobId ? jobsById.get(String(event.jobId)) : null;
+      const company = normalizeCalendarKeyPart(
+        event.details?.company_name || linkedJob?.company_name || event.title
+      );
+      const role = normalizeCalendarKeyPart(
+        event.details?.job_title || linkedJob?.job_title || event.subtitle
+      );
+
+      if (!company || !role) return '';
+      return `${dateKey}|${company}|${role}`;
+    };
+
+    const interviewKeys = new Set();
+    baseEvents.forEach(ev => {
+      if (ev.type === 'interview') {
+        const key = getGroupKey(ev);
+        if (key) interviewKeys.add(key);
+      }
+    });
+
+    return baseEvents.filter(ev => {
+      if (ev.type !== 'application') return true;
+      const key = getGroupKey(ev);
+      return !(key && interviewKeys.has(key));
+    });
+  }, [events, activeFilter, jobsById]);
 
   const selectedDateEvents = filteredEvents.filter(ev => ev.date === selectedDate);
 
@@ -251,13 +311,15 @@ export default function CalendarPage() {
     [events, selectedEventId]
   );
 
-  function openEventModal(event) {
+  function openEventModal(event, initialMode = 'details') {
     if (!event) return;
+    setModalInitialMode(initialMode);
     setSelectedEventId(event.id);
   }
 
   function closeEventModal() {
     setSelectedEventId(null);
+    setModalInitialMode('details');
   }
 
   function changeMonth(direction) {
@@ -269,8 +331,21 @@ export default function CalendarPage() {
         setSelectedDate(toDateKey(today));
     }
 
-    function selectDate(dateKey) {
+    function selectDate(dateKey, { scrollOnMobile = true } = {}) {
         setSelectedDate(dateKey);
+        if (
+            scrollOnMobile &&
+            typeof window !== 'undefined' &&
+            window.matchMedia('(max-width: 900px)').matches
+        ) {
+            requestAnimationFrame(() => {
+                detailsCardRef.current?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start',
+                    inline: 'nearest',
+                });
+            });
+        }
     }
 
     function selectFilter(filter) {
@@ -570,6 +645,42 @@ export default function CalendarPage() {
                 </button>
               ))}
             </div>
+
+            <div className="jd-mobile-controls">
+              <div className="jd-mobile-select-wrap">
+                <Filter className="jd-mobile-select-icon" size={16} aria-hidden="true" />
+                <select
+                  aria-label="Filter calendar activities"
+                  className="jd-mobile-select"
+                  value={activeFilter}
+                  onChange={e => selectFilter(e.target.value)}
+                >
+                  {filters.map(filter => (
+                    <option key={filter.id} value={filter.id}>
+                      {filter.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="jd-mobile-select-arrow" size={16} aria-hidden="true" />
+              </div>
+
+              <div className="jd-mobile-select-wrap">
+                <CalendarDays className="jd-mobile-select-icon" size={16} aria-hidden="true" />
+                <select
+                  aria-label="Select calendar view"
+                  className="jd-mobile-select"
+                  value={calendarView}
+                  onChange={e => setCalendarView(e.target.value)}
+                >
+                  {['month', 'week', 'list'].map(view => (
+                    <option key={view} value={view}>
+                      {view.charAt(0).toUpperCase() + view.slice(1)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown className="jd-mobile-select-arrow" size={16} aria-hidden="true" />
+              </div>
+            </div>
           </div>
 
           <div className="jd-calendar-navigation">
@@ -594,8 +705,8 @@ export default function CalendarPage() {
                     type="button"
                     className={`jd-list-event ${event.type}`}
                     onClick={() => {
-                      selectDate(event.date);
-                      openEventModal(event);
+                      selectDate(event.date, { scrollOnMobile: false });
+                      openEventModal(event, 'details');
                     }}
                   >
                     <strong>{formatDate(event.date)}</strong>
@@ -640,62 +751,14 @@ export default function CalendarPage() {
                     <span className="jd-day-number">{day.date.getDate()}</span>
 
                         <div className="jd-day-events">
-
-
-                            {day.events.slice(0, 3).map(event => {
-                                const status = String(
-                                    event.status || event.details?.status || ''
-                                ).toLowerCase().trim();
-
-                                let statusClass = 'status-default';
-
-                                // Follow-up event - Yellow
-                                if (event.type === 'followup') {
-                                    statusClass = 'status-followup';
-                                }
-                                // Saved Jobs - Grey
-                                else if (event.type === 'wishlist' || status === 'wishlist') {
-                                    statusClass = 'status-wishlist';
-                                }
-                                // Applied - Violet
-                                else if (status === 'applied') {
-                                    statusClass = 'status-applied';
-                                }
-                                // Interview - Blue
-                                else if (status === 'interview' || event.type === 'interview') {
-                                    statusClass = 'status-interview';
-                                }
-                                // Offer Received - Green
-                                else if (status === 'offer received') {
-                                    statusClass = 'status-offer-received';
-                                }
-                                // Rejected - Red
-                                else if (status === 'rejected') {
-                                    statusClass = 'status-rejected';
-                                }
-
-                                return (
-                                    <button
-                                        key={event.id}
-                                        type="button"
-                                        className={`jd-calendar-event ${event.type} ${statusClass}`}
-                                        title={`${event.title} - ${event.subtitle}`}
-                                        onClick={e => {
-                                            e.stopPropagation();
-                                            selectDate(day.key);
-                                            openEventModal(event);
-                                        }}
-                                    >
-                                        {event.title}
-                                    </button>
-                                );
-                            })}
-
-
-
-                            {day.events.length > 3 && (
-                                <small>+{day.events.length - 3} more</small>
-                            )}
+                            {day.events.map(event => (
+                                <span
+                                    key={event.id}
+                                    className={`jd-event-dot ${event.type}`}
+                                    title={`${event.title} - ${event.subtitle}`}
+                                    aria-hidden="true"
+                                />
+                            ))}
                         </div>
 
                   </div>
@@ -713,8 +776,14 @@ export default function CalendarPage() {
         </section>
 
         {/* Selected date details */}
-        <aside className="jd-details-card">
-          <div className="jd-details-heading"><h2>Selected Date Details</h2></div>
+        <aside ref={detailsCardRef} className="jd-details-card">
+          <div className="jd-details-heading">
+            <h2>Selected Date Events</h2>
+            <Link to="/jobs" className="jd-see-all-link">
+              <span>See all</span>
+              <ChevronRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
           <h3>{formatDate(selectedDate)}</h3>
                   <div className="jd-details-list">
                       {selectedDateEvents.length > 0 ? (
@@ -722,15 +791,15 @@ export default function CalendarPage() {
                               <EventDetails
                                   key={ev.id}
                                   event={ev}
-                                  onStatusChange={handleJobStatusChange}
+                                  jobs={jobs}
+                                  formatDate={formatDate}
+                                  toDateKey={toDateKey}
                                   onOpenModal={openEventModal}
-                                  statusSaving={String(statusSavingId) === String(ev.jobId)}
-                                  statusError={statusError[ev.jobId]}
                               />
                           ))
                       ) : (
                           <div className="jd-no-events">
-                              <strong>No events scheduled for this date</strong>
+                              <strong>No events scheduled for this date.</strong>
                               <p>Select another date or add a new activity.</p>
                           </div>
                       )}
@@ -745,6 +814,7 @@ export default function CalendarPage() {
         event={selectedEvent}
         jobs={jobs}
         interviews={interviews}
+        initialMode={modalInitialMode}
         onClose={closeEventModal}
         onStatusChange={handleJobStatusChange}
         onUpdateJob={handleUpdateJob}
@@ -765,187 +835,213 @@ export default function CalendarPage() {
 
 
 
+function cleanEventValue(value) {
+    if (value === null || value === undefined) return '';
+    const str = String(value).trim();
+    if (!str || str === 'undefined' || str === 'null') return '';
+    return str;
+}
+
+function formatRelativeTime(value, toDateKey, formatDate) {
+    const cleaned = cleanEventValue(value);
+    if (!cleaned) return '';
+
+    const hasTime = cleaned.includes('T') || /\d{2}:\d{2}/.test(cleaned);
+    let targetDate;
+    if (hasTime) {
+        targetDate = new Date(cleaned);
+    } else {
+        const key = toDateKey ? toDateKey(cleaned) : cleaned;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return '';
+        const [y, m, d] = key.split('-').map(Number);
+        targetDate = new Date(y, m - 1, d, 12, 0, 0);
+    }
+
+    if (Number.isNaN(targetDate.getTime())) return '';
+
+    const diffMs = Date.now() - targetDate.getTime();
+    if (diffMs < 0) {
+        const futureMins = Math.round(Math.abs(diffMs) / 60000);
+        if (futureMins < 60) return `in ${Math.max(1, futureMins)}m`;
+        const futureHours = Math.round(futureMins / 60);
+        if (futureHours < 24) return `in ${futureHours}h`;
+        const futureDays = Math.round(futureHours / 24);
+        if (futureDays < 7) return `in ${futureDays}d`;
+        const key = toDateKey ? toDateKey(cleaned) : cleaned;
+        return formatDate ? formatDate(key) : key;
+    }
+
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins}m ago`;
+
+    const hours = Math.floor(mins / 60);
+    if (hours < 24) return `${hours}h ago`;
+
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+
+    const weeks = Math.floor(days / 7);
+    if (weeks < 5) return `${weeks}w ago`;
+
+    const months = Math.floor(days / 30);
+    if (months < 12) return `${months}mo ago`;
+
+    const years = Math.floor(days / 365);
+    return `${years}y ago`;
+}
+
+function resolveStatusDisplay(event, linkedJob) {
+    const details = event.details || {};
+    if (event.type === 'interview') {
+        return { label: 'Interview', tone: 'interview' };
+    }
+    if (event.type === 'followup') {
+        return { label: 'Follow-up', tone: 'followup' };
+    }
+    if (event.type === 'wishlist') {
+        return { label: 'Wishlist', tone: 'wishlist' };
+    }
+
+    const rawStatus =
+        cleanEventValue(linkedJob?.status) ||
+        cleanEventValue(details.status) ||
+        cleanEventValue(event.status) ||
+        'Applied';
+
+    const normalized = rawStatus.toLowerCase();
+    if (normalized === 'applied' || normalized === 'submitted') {
+        return { label: rawStatus, tone: 'applied' };
+    }
+    if (normalized.includes('more details') || normalized === 'needs more details') {
+        return { label: rawStatus, tone: 'needs-more-details' };
+    }
+    if (normalized === 'interview') {
+        return { label: rawStatus, tone: 'interview' };
+    }
+    if (normalized === 'rejected') {
+        return { label: rawStatus, tone: 'rejected' };
+    }
+    if (normalized.includes('offer')) {
+        return { label: rawStatus, tone: 'offer' };
+    }
+    if (normalized === 'wishlist' || normalized === 'saved jobs') {
+        return { label: 'Wishlist', tone: 'wishlist' };
+    }
+    if (normalized.includes('follow')) {
+        return { label: rawStatus, tone: 'followup' };
+    }
+    return { label: rawStatus, tone: 'applied' };
+}
+
 function EventDetails({
     event,
-    onStatusChange,
+    jobs = [],
+    formatDate,
+    toDateKey,
     onOpenModal,
-    statusSaving,
-    statusError
 }) {
+    const [logoFailed, setLogoFailed] = useState(false);
     const details = event.details || {};
+    const isInterview = event.type === 'interview';
 
-    const currentStatus =
-        details.status || event.status || 'Applied';
+    const linkedJob = event.jobId
+        ? jobs.find(job => String(job.id) === String(event.jobId))
+        : null;
 
-    const statusClass = String(currentStatus)
-        .toLowerCase()
-        .replace(/\s+/g, '-');
+    const companyName =
+        cleanEventValue(details.company_name) ||
+        cleanEventValue(linkedJob?.company_name) ||
+        cleanEventValue(event.title);
 
-    const dateLabel = event.date || '—';
+    const jobTitle =
+        cleanEventValue(details.job_title) ||
+        cleanEventValue(linkedJob?.job_title) ||
+        cleanEventValue(event.subtitle);
 
-    const fieldGroups = {
-        interview: [
-            ['Interview Time', 'interview_time'],
-            ['Interview Type', 'interview_type'],
-            ['Interview Mode', 'interview_mode'],
-            ['Interviewer', 'interviewer_name'],
-            ['Location', 'location'],
-            ['Meeting Link', 'meeting_link'],
-            ['Feedback', 'feedback'],
-        ],
-        application: [
-            ['Job Type', 'job_type'],
-            ['Location', 'location'],
-            ['Work Mode', 'work_mode'],
-            ['Salary', 'salary_range'],
-            ['Notes', 'notes'],
-        ],
-        followup: [
-            ['Contact Person', 'contact_person'],
-            ['Contact Method', 'contact_method'],
-            ['Notes', 'notes'],
-        ],
-        wishlist: [
-            ['Job Type', 'job_type'],
-            ['Location', 'location'],
-            ['Work Mode', 'work_mode'],
-            ['Salary', 'salary_range'],
-            ['Notes', 'notes'],
-        ],
-    };
+    const logoUrl =
+        cleanEventValue(details.company_logo) ||
+        cleanEventValue(linkedJob?.company_logo);
 
-    const fields = fieldGroups[event.type] || [];
+    const initials = companyName ? companyName.substring(0, 2).toUpperCase() : '?';
 
-    const badgeLabel = event.type === 'application'
-        ? currentStatus
-        : event.type === 'interview'
-            ? 'Interview'
-            : event.type === 'followup'
-                ? 'Follow-up'
-                : 'Saved Jobs';
+    const { label: statusLabel, tone: statusTone } = resolveStatusDisplay(event, linkedJob);
+
+    const timestampSource = isInterview
+        ? cleanEventValue(details.interview_date) ||
+          cleanEventValue(details.created_at) ||
+          cleanEventValue(event.date)
+        : cleanEventValue(details.created_at) ||
+          cleanEventValue(details.updated_at) ||
+          cleanEventValue(details.application_date) ||
+          cleanEventValue(event.date);
+
+    const relativeTime = formatRelativeTime(timestampSource, toDateKey, formatDate);
 
     return (
-        <div className={`jd-detail-item jd-modern-card ${event.type}`}>
-            <div className="jd-detail-content">
+        <div
+            className={`jd-event-listing status-${statusTone}`}
+            onClick={() => onOpenModal && onOpenModal(event, 'details')}
+        >
+            <div className="jd-listing-status-bar">
+                <span className="jd-listing-status-label">
+                    <span className="jd-status-dot" aria-hidden="true" />
+                    <span>{statusLabel}</span>
+                </span>
+                {relativeTime && (
+                    <span className="jd-listing-time">{relativeTime}</span>
+                )}
+            </div>
 
-                {/* Application Header */}
-                <div className="jd-modern-header">
-
-                    <div className="jd-modern-identity">
-                        <div className="jd-modern-avatar">
-                            {event.title?.substring(0, 2).toUpperCase()}
-                        </div>
-
-                        <div className="jd-modern-title">
-                            <strong>{event.title}</strong>
-                            <span>{event.subtitle}</span>
-                            {event.jobId && (
-                                <small>Application ID: #{event.jobId}</small>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="jd-modern-actions">
-                        <span className={`jd-modern-badge ${statusClass}`}>
-                            {badgeLabel}
-                        </span>
-
-                        <button
-                            type="button"
-                            className="jd-modern-edit"
-                            title="View event details"
-                            aria-label="View event details"
-                            onClick={() => onOpenModal && onOpenModal(event)}
-                        >
-                            <Eye size={17} />
-                        </button>
-
-                        <Link
-                            to={event.url}
-                            className="jd-modern-edit"
-                            title="Edit application"
-                            aria-label="Edit application"
-                        >
-                            <Pencil size={17} />
-                        </Link>
-                    </div>
-                </div>
-
-                {/* Date and Status */}
-                <div className="jd-modern-info">
-
-                    <div className="jd-modern-date">
-                        <span className="jd-modern-label">
-                            Application Date
-                        </span>
-
-                        <strong>{dateLabel}</strong>
-                    </div>
-
-                    {event.type === 'application' && event.jobId && (
-                        <div className="jd-modern-status">
-                            <label
-                                htmlFor={`status-${event.id}`}
-                                className="jd-modern-label"
-                            >
-                                Status
-                            </label>
-
-                            <select
-                                id={`status-${event.id}`}
-                                className={`jd-modern-select ${statusClass}`}
-                                value={currentStatus}
-                                disabled={statusSaving}
-                                onChange={e =>
-                                    onStatusChange(
-                                        event.jobId,
-                                        e.target.value
-                                    )
-                                }
-                            >
-                                {STATUS_OPTIONS.map(option => (
-                                    <option
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
-
-                            {statusSaving && (
-                                <small className="jd-status-saving">
-                                    Updating...
-                                </small>
-                            )}
-
-                            {statusError && (
-                                <small className="jd-status-error">
-                                    {statusError}
-                                </small>
-                            )}
-                        </div>
+            <div className="jd-listing-body">
+                <div className="jd-listing-logo" aria-hidden="true">
+                    {logoUrl && !logoFailed ? (
+                        <img
+                            src={logoUrl}
+                            alt=""
+                            onError={() => setLogoFailed(true)}
+                        />
+                    ) : (
+                        <span>{initials}</span>
                     )}
                 </div>
 
-                {/* Additional Details */}
-                {fields.some(([label, key]) => details[key]) && (
-                    <div className="jd-modern-extra">
-                        {fields.map(([label, key]) => {
-                            const value = details[key];
+                <div className="jd-listing-info">
+                    <strong className="jd-listing-title">
+                        {jobTitle || companyName}
+                    </strong>
+                    {companyName && jobTitle && (
+                        <span className="jd-listing-company">{companyName}</span>
+                    )}
+                </div>
 
-                            if (!value) return null;
+                <div className="jd-listing-actions">
+                    <button
+                        type="button"
+                        className="jd-listing-action-btn"
+                        title="View event details"
+                        aria-label="View event details"
+                        onClick={e => {
+                            e.stopPropagation();
+                            if (onOpenModal) onOpenModal(event, 'details');
+                        }}
+                    >
+                        <Eye size={15} aria-hidden="true" />
+                    </button>
 
-                            return (
-                                <div key={key}>
-                                    <strong>{label}</strong>
-                                    <span>{String(value)}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-
+                    <button
+                        type="button"
+                        className="jd-listing-action-btn"
+                        title={isInterview ? 'Edit interview' : 'Edit application'}
+                        aria-label={isInterview ? 'Edit interview' : 'Edit application'}
+                        onClick={e => {
+                            e.stopPropagation();
+                            if (onOpenModal) onOpenModal(event, 'edit');
+                        }}
+                    >
+                        <Pencil size={15} aria-hidden="true" />
+                    </button>
+                </div>
             </div>
         </div>
     );

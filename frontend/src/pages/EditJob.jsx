@@ -28,8 +28,20 @@ export default function EditJob() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [openInterviewSignal, setOpenInterviewSignal] = useState(0)
+  const [interviewCount, setInterviewCount] = useState(0)
+  const [showInterviewStageCard, setShowInterviewStageCard] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
   const [showLeaveModal, setShowLeaveModal] = useState(false)
+
+  useEffect(() => {
+    setShowInterviewStageCard(false)
+  }, [id])
+
+  useEffect(() => {
+    if (interviewCount > 0) {
+      setShowInterviewStageCard(false)
+    }
+  }, [interviewCount])
 
   useEffect(() => {
     async function fetchJob() {
@@ -173,7 +185,9 @@ export default function EditJob() {
         status={form.status}
         onStatusChange={handleStatusSelect}
         updating={saving || Boolean(success)}
+        showInterviewStageCard={showInterviewStageCard}
         onScheduleInterview={() => {
+          setShowInterviewStageCard(true)
           setOpenInterviewSignal(s => s + 1)
           setTimeout(() => {
             document.getElementById('job-interviews-section')?.scrollIntoView({
@@ -190,6 +204,7 @@ export default function EditJob() {
         jobTitle={form.job_title}
         jobStatus={form.status}
         openAddSignal={openInterviewSignal}
+        onInterviewsCountChange={setInterviewCount}
       />
 
       <JobFormSections

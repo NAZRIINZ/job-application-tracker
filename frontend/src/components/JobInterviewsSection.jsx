@@ -42,6 +42,7 @@ export default function JobInterviewsSection({
   jobTitle,
   jobStatus,
   openAddSignal = 0,
+  onInterviewsCountChange,
 }) {
   const { getAuthHeaders } = useAuth();
 
@@ -93,6 +94,10 @@ export default function JobInterviewsSection({
   useEffect(() => {
     fetchJobInterviews();
   }, [fetchJobInterviews]);
+
+  useEffect(() => {
+    onInterviewsCountChange?.(interviews.length);
+  }, [interviews.length, onInterviewsCountChange]);
 
   // Open inline add form when triggered from ApplicationProgressTracker
   useEffect(() => {
@@ -216,7 +221,7 @@ export default function JobInterviewsSection({
           </p>
         </div>
 
-        {!showForm && (
+        {!showForm && jobStatus === 'Interview' && interviews.length === 0 && (
           <button
             type="button"
             className="btn btn-primary btn-sm"

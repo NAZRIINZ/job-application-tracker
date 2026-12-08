@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import API_URL from '../api'
 import { StatusBadge, LoadingSpinner, ConfirmModal } from '../components/Layout'
-import { Search, X, AlertTriangle, ClipboardList, ExternalLink, Pencil, Trash2 } from 'lucide-react'
+import { parseJobToForm } from '../utils/jobFormUtils'
+import { Search, X, AlertTriangle, ClipboardList, ExternalLink, Pencil, Trash2, MapPin, Banknote, Calendar, Eye } from 'lucide-react'
 
 const STATUS_OPTIONS = [
     { value: 'Wishlist', label: 'Saved Jobs' },
@@ -38,6 +39,9 @@ export default function JobList() {
   // Delete modal
   const [deleteModal, setDeleteModal] = useState({ open: false, jobId: null, name: '' })
   const [deleting,    setDeleting]    = useState(false)
+
+  // View details modal (used by mobile cards)
+  const [detailJob, setDetailJob] = useState(null)
 
   // useCallback memoizes the function so it doesn't re-create on every render
   const fetchJobs = useCallback(async () => {
@@ -131,8 +135,8 @@ export default function JobList() {
       </div>
 
       {/* Search and filters */}
-      <div className="card mb-16">
-        <div className="card-body" style={{ padding: '16px 20px' }}>
+      <div className="card mb-16 jobs-filters-card">
+        <div className="card-body jobs-filters-body" style={{ padding: '16px 20px' }}>
           <div className="filters-bar">
             <div className="search-box">
               <span className="search-icon">🔍</span>
@@ -237,9 +241,9 @@ export default function JobList() {
           </div>
         </div>
       ) : (
-        /* Jobs table */
+        /* Jobs table (desktop & tablet) + compact cards (mobile) */
         <>
-          <div className="card">
+          <div className="card jobs-desktop-table">
             <div className="table-wrapper">
               <table>
                 <thead>
@@ -288,17 +292,15 @@ export default function JobList() {
                       </td>
                       <td>
                         <div className="action-buttons">
-                          {job.job_link && (
-                            <a
-                              href={job.job_link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="btn btn-icon"
-                              title="Open job link"
-                            >
-                              🔗
-                            </a>
-                          )}
+                          <button
+                            type="button"
+                            className="btn btn-icon"
+                            title="View Details"
+                            aria-label={`View details for ${job.company_name}`}
+                            onClick={() => setDetailJob(job)}
+                          >
+                            <Eye size={15} aria-hidden="true" />
+                          </button>
                           <button
                             className="btn btn-icon"
                             title="Edit"
@@ -323,9 +325,73 @@ export default function JobList() {
             </div>
           </div>
 
+          {/* Mobile compact cards */}
+          <div className="jobs-mobile-list">
+            {jobs.map(job => (
+              <article key={job.id} className="job-mobile-card">
+                <div className="job-mobile-card__top">
+                  <div className="job-mobile-card__identity">
+                    <h3 className="job-mobile-card__company">{job.company_name}</h3>
+                    <p className="job-mobile-card__title">{job.job_title}</p>
+                  </div>
+                  <span className="job-mobile-card__date">
+                    <Calendar size={12} aria-hidden="true" />
+                    <span>{formatDate(job.application_date)}</span>
+                  </span>
+                </div>
+
+                <div className="job-mobile-card__meta">
+                  <span className="job-mobile-card__meta-item">
+                    <MapPin size={13} aria-hidden="true" />
+                    <span>{job.location || '—'}</span>
+                  </span>
+                  <span className="job-mobile-card__meta-item">
+                    <Banknote size={13} aria-hidden="true" />
+                    <span>{job.salary || '—'}</span>
+                  </span>
+                </div>
+
+                <div className="job-mobile-card__footer">
+                  <StatusBadge status={job.status} />
+
+                  <div className="job-mobile-card__actions">
+                    <button
+                      type="button"
+                      className="job-mobile-action-btn"
+                      title="View Details"
+                      aria-label={`View details for ${job.company_name}`}
+                      onClick={() => setDetailJob(job)}
+                    >
+                      <Eye size={14} aria-hidden="true" />
+                      <span>Details</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="job-mobile-icon-btn"
+                      title="Edit"
+                      aria-label={`Edit ${job.company_name}`}
+                      onClick={() => navigate(`/jobs/${job.id}/edit`)}
+                    >
+                      <Pencil size={14} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="job-mobile-icon-btn job-mobile-icon-btn--danger"
+                      title="Delete"
+                      aria-label={`Delete ${job.company_name}`}
+                      onClick={() => openDeleteModal(job)}
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
           {/* Pagination */}
           {pagination.totalPages > 1 && (
-            <div className="pagination">
+            <div className="pagination jobs-pagination">
               <span className="pagination-info">
                 Page {pagination.currentPage} of {pagination.totalPages}
               </span>
@@ -375,6 +441,151 @@ export default function JobList() {
         onCancel={() => setDeleteModal({ open: false, jobId: null, name: '' })}
         loading={deleting}
       />
+
+      {/* Job details modal */}
+      <JobDetailModal
+        job={detailJob}
+        onClose={() => setDetailJob(null)}
+        onEdit={(id) => {
+          setDetailJob(null)
+          navigate(`/jobs/${id}/edit`)
+        }}
+      />
+    </div>
+  )
+}
+
+function hasValue(val) {
+  return val !== null && val !== undefined && String(val).trim() !== ''
+}
+
+function JobDetailModal({ job, onClose, onEdit }) {
+  if (!job) return null
+
+  const parsed = parseJobToForm(job)
+  const companyName = hasValue(parsed.company_name) ? parsed.company_name.trim() : ''
+  const jobTitle = hasValue(parsed.job_title) ? parsed.job_title.trim() : ''
+  const status = hasValue(parsed.status) ? parsed.status.trim() : ''
+
+  const infoItems = [
+    {
+      label: 'Applied Date',
+      value: hasValue(job.application_date) ? formatDate(job.application_date) : '',
+    },
+    {
+      label: 'Follow-up Date',
+      value: hasValue(job.follow_up_date) ? formatDate(job.follow_up_date) : '',
+      overdue: hasValue(job.follow_up_date) && isOverdue(job.follow_up_date),
+    },
+    { label: 'Location', value: hasValue(parsed.location) ? parsed.location.trim() : '' },
+    { label: 'Salary', value: hasValue(parsed.salary) ? parsed.salary.trim() : '' },
+    { label: 'Job Type', value: hasValue(parsed.job_type) ? parsed.job_type.trim() : '' },
+    { label: 'Work Mode', value: hasValue(parsed.work_mode) ? parsed.work_mode.trim() : '' },
+  ].filter(item => hasValue(item.value))
+
+  const jobLink = hasValue(parsed.job_link) ? parsed.job_link.trim() : ''
+  const textSections = [
+    { label: 'Job Description', value: hasValue(parsed.job_description) ? parsed.job_description.trim() : '' },
+    { label: 'Notes', value: hasValue(parsed.notes) ? parsed.notes.trim() : '' },
+    { label: 'Additional Details', value: hasValue(parsed.additional_details) ? parsed.additional_details.trim() : '' },
+  ].filter(section => hasValue(section.value))
+
+  return (
+    <div className="modal-overlay job-detail-overlay" onClick={onClose}>
+      <div
+        className="modal job-detail-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="job-detail-company"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="job-detail-modal__header">
+          <div className="job-detail-modal__heading">
+            {companyName && (
+              <h3 id="job-detail-company" className="job-detail-modal__company">
+                {companyName}
+              </h3>
+            )}
+            {jobTitle && <p className="job-detail-modal__title">{jobTitle}</p>}
+            {status && (
+              <div className="job-detail-modal__status">
+                <StatusBadge status={status} />
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className="job-detail-modal__close"
+            aria-label="Close details"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="job-detail-modal__body">
+          {infoItems.length > 0 && (
+            <div className="job-detail-modal__grid">
+              {infoItems.map(item => (
+                <div key={item.label} className="job-detail-modal__item">
+                  <span className="job-detail-modal__label">{item.label}</span>
+                  <span
+                    className="job-detail-modal__value"
+                    style={item.overdue ? { color: '#ef4444' } : undefined}
+                  >
+                    {item.value}
+                    {item.overdue && ' ⚠'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {(jobLink || textSections.length > 0) && (
+            <div className="job-detail-modal__additional">
+              {jobLink && (
+                <div className="job-detail-modal__section">
+                  <span className="job-detail-modal__label">Job Link</span>
+                  <a
+                    href={jobLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="job-detail-modal__link"
+                  >
+                    <ExternalLink size={14} aria-hidden="true" />
+                    <span>Open Job Posting</span>
+                  </a>
+                </div>
+              )}
+
+              {textSections.map(section => (
+                <div key={section.label} className="job-detail-modal__section">
+                  <span className="job-detail-modal__label">{section.label}</span>
+                  <p className="job-detail-modal__notes">{section.value}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="modal-actions job-detail-modal__actions">
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+          >
+            Close
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => onEdit(job.id)}
+          >
+            <Pencil size={14} aria-hidden="true" />
+            <span>Edit Application</span>
+          </button>
+        </div>
+      </div>
     </div>
   )
 }
