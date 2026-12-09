@@ -2925,11 +2925,214 @@ tbody tr:hover {
 }
 
 .job-detail-modal__actions {
+    display: flex;
     margin-top: 0;
-    padding: 12px 18px;
+    padding: 14px 18px;
     border-top: 1px solid var(--gray-100);
     background: #ffffff;
     flex-shrink: 0;
+}
+
+.job-detail-modal__actions .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
+}
+
+.job-detail-modal__edit-btn {
+    background: #6d28d9;
+    border-color: #6d28d9;
+    color: #ffffff;
+}
+
+.job-detail-modal__edit-btn:hover {
+    background: #5b21b6;
+    border-color: #5b21b6;
+}
+
+.job-detail-modal__brand {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+
+.job-detail-modal__avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: #eef2ff;
+    color: #3730a3;
+    border: 1px solid #e0e7ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.job-detail-modal__avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.job-detail-modal__status-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.job-detail-modal__status-select {
+    width: auto;
+    min-width: 140px;
+    padding: 4px 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    height: 30px;
+    border-radius: 8px;
+}
+
+.job-detail-interview-card {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.job-detail-interview-prompt {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.job-detail-interview-prompt strong {
+    display: block;
+    font-size: 13.5px;
+    color: #0f172a;
+}
+
+.job-detail-interview-prompt p {
+    margin: 2px 0 0;
+    font-size: 12.5px;
+    color: #475569;
+}
+
+.job-detail-interview-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.job-detail-interview-kicker {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1d4ed8;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 4px;
+}
+
+.job-detail-interview-datetime {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+.job-detail-interview-datetime span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.job-detail-interview-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.job-detail-interview-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.job-detail-interview-notes {
+    grid-column: 1 / -1;
+}
+
+.interview-schedule-modal {
+    max-width: 640px;
+}
+
+.job-status-action-wrap {
+    margin-top: 10px;
+}
+
+.job-status-schedule-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.job-status-interview-summary {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.job-status-interview-summary__info {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.job-status-interview-summary__badge {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1d4ed8;
+}
+
+.job-status-interview-summary__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #334155;
+}
+
+.job-status-interview-summary__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
 }
 
 @media (max-width: 768px) {
@@ -2961,8 +3164,6 @@ tbody tr:hover {
 
     .job-detail-modal__actions {
         display: flex;
-        flex-direction: column;
-        gap: 8px;
         padding: 12px 16px;
     }
 

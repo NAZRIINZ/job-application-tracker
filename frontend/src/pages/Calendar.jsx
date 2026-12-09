@@ -2,7 +2,7 @@
 // Calendar.jsx - Dedicated calendar page
 // ============================================================
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { LoadingSpinner } from '../components/Layout';
 import CalendarEventModal from '../components/CalendarEventModal';
@@ -34,6 +34,7 @@ const STATUS_OPTIONS = [
 export default function CalendarPage() {
   const { getAuthHeaders } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const [stats, setStats] = useState(null);
   const [jobs, setJobs] = useState([]);
@@ -49,7 +50,22 @@ export default function CalendarPage() {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
-  const [selectedDate, setSelectedDate] = useState(toDateKey(new Date()));
+  const initialDateParam = searchParams.get('date');
+  const [selectedDate, setSelectedDate] = useState(() =>
+    initialDateParam && /^\d{4}-\d{2}-\d{2}$/.test(initialDateParam)
+      ? initialDateParam
+      : toDateKey(new Date())
+  );
+
+  useEffect(() => {
+    if (initialDateParam && /^\d{4}-\d{2}-\d{2}$/.test(initialDateParam)) {
+      setSelectedDate(initialDateParam);
+      const [y, m] = initialDateParam.split('-').map(Number);
+      if (y && m) {
+        setCurrentMonth(new Date(y, m - 1, 1));
+      }
+    }
+  }, [initialDateParam]);
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [modalInitialMode, setModalInitialMode] = useState('details');
   const [toast, setToast] = useState(null);
@@ -246,7 +262,7 @@ export default function CalendarPage() {
               notes: interview.notes || '',
               details: interview,
               label: `${interview.company_name || 'Interview'} (Interview)`,
-              url: '/interviews',
+              url: interview.job_id ? `/jobs/${interview.job_id}/edit` : '/calendar',
           });
       });
     return result.sort((a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || ''));
@@ -537,10 +553,6 @@ export default function CalendarPage() {
 
     function handleViewDetails(event, linkedJob) {
         closeEventModal();
-        if (event.type === 'interview') {
-            navigate('/interviews');
-            return;
-        }
         const targetJobId = event.jobId || linkedJob?.id || event.details?.id;
         if (targetJobId) {
             navigate(`/jobs/${targetJobId}/edit`);
@@ -804,8 +816,12 @@ export default function CalendarPage() {
                           </div>
                       )}
                   </div>
-          <Link to="/jobs/new" className="jd-add-event">+ Add Application</Link>
-          <Link to="/interviews" className="jd-manage-interviews">Manage Interviews →</Link>
+          <Link
+            to={selectedDate ? `/jobs/new?date=${encodeURIComponent(selectedDate)}&from=calendar` : '/jobs/new'}
+            className="jd-add-event"
+          >
+            + Add Application
+          </Link>
           <div className="jd-pro-tip"><strong>💡 Pro Tip</strong><p>Use the calendar filters to view applications, interviews, follow‑ups and wishlist activities separately.</p></div>
         </aside>
       </div>

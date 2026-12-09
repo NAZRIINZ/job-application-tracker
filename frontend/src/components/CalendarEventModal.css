@@ -527,7 +527,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding: 14px 16px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
@@ -538,6 +538,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+  flex: 1;
 }
 
 .cem-status-bar-label strong {
@@ -554,6 +556,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .cem-select {
@@ -601,10 +604,10 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: nowrap;
   flex-shrink: 0;
-  padding: 12px 20px;
+  padding: 14px 24px;
   border-top: 1px solid #e2e8f0;
   background: #ffffff;
 }
@@ -651,22 +654,23 @@
 }
 
 .cem-btn-primary {
-  background: #4f46e5;
+  background: #6d28d9;
   color: #ffffff;
 }
 
 .cem-btn-primary:hover:not(:disabled) {
-  background: #4338ca;
+  background: #5b21b6;
 }
 
 .cem-btn-secondary {
-  background: #f1f5f9;
+  background: #f8fafc;
   color: #0f172a;
-  border-color: #e2e8f0;
+  border-color: #cbd5e1;
 }
 
 .cem-btn-secondary:hover:not(:disabled) {
-  background: #e2e8f0;
+  background: #f1f5f9;
+  border-color: #94a3b8;
 }
 
 .cem-btn-outline {

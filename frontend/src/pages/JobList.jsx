@@ -3,8 +3,21 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import API_URL from '../api'
 import { StatusBadge, LoadingSpinner, ConfirmModal } from '../components/Layout'
+import InterviewFormSections from '../components/InterviewFormSections'
 import { parseJobToForm } from '../utils/jobFormUtils'
-import { Search, X, AlertTriangle, ClipboardList, ExternalLink, Pencil, Trash2, MapPin, Banknote, Calendar, Eye } from 'lucide-react'
+import {
+  createInitialInterviewForm,
+  parseInterviewToForm,
+  serializeInterviewPayload,
+  validateInterviewForm,
+  formatInterviewDate,
+  formatInterviewTime,
+  isHttpUrl,
+} from '../utils/interviewFormUtils'
+import {
+  Search, X, AlertTriangle, ClipboardList, ExternalLink, Pencil, Trash2,
+  MapPin, Banknote, Calendar, Eye, CalendarPlus, Clock, UserCheck, Link2,
+} from 'lucide-react'
 
 const STATUS_OPTIONS = [
     { value: 'Wishlist', label: 'Saved Jobs' },
@@ -40,8 +53,15 @@ export default function JobList() {
   const [deleteModal, setDeleteModal] = useState({ open: false, jobId: null, name: '' })
   const [deleting,    setDeleting]    = useState(false)
 
-  // View details modal (used by mobile cards)
+  // View details modal & interviews
   const [detailJob, setDetailJob] = useState(null)
+  const [interviews, setInterviews] = useState([])
+  const [statusSaving, setStatusSaving] = useState(false)
+  const [interviewModal, setInterviewModal] = useState({
+    open: false,
+    job: null,
+    editInterview: null,
+  })
 
   // useCallback memoizes the function so it doesn't re-create on every render
   const fetchJobs = useCallback(async () => {
@@ -72,10 +92,26 @@ export default function JobList() {
     }
   }, [search, status, fromDate, toDate, page, getAuthHeaders])
 
+  const fetchInterviews = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_URL}/api/interviews`, { headers: getAuthHeaders() })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setInterviews(Array.isArray(data.data) ? data.data : [])
+      }
+    } catch {
+      // Keep existing interviews if background refresh fails
+    }
+  }, [getAuthHeaders])
+
   // Re-fetch whenever filters or page changes
   useEffect(() => {
     fetchJobs()
   }, [fetchJobs])
+
+  useEffect(() => {
+    fetchInterviews()
+  }, [fetchInterviews])
 
   // Handle search with small delay (debounce)
   const [searchInput, setSearchInput] = useState('')
@@ -94,6 +130,43 @@ export default function JobList() {
 
   function openDeleteModal(job) {
     setDeleteModal({ open: true, jobId: job.id, name: job.company_name })
+  }
+
+  async function handleDetailStatusChange(job, newStatus) {
+    if (!job || statusSaving || job.status === newStatus) return
+    setStatusSaving(true)
+    try {
+      const parsed = parseJobToForm(job)
+      const res = await fetch(`${API_URL}/api/jobs/${job.id}`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ ...parsed, status: newStatus }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        alert(data.message || 'Failed to update status.')
+        return
+      }
+      const updatedJob = data.data ? { ...job, ...data.data } : { ...job, status: newStatus }
+      setJobs(prev => prev.map(j => (String(j.id) === String(job.id) ? updatedJob : j)))
+      setDetailJob(updatedJob)
+    } catch {
+      alert('Failed to connect to server.')
+    } finally {
+      setStatusSaving(false)
+    }
+  }
+
+  function openScheduleInterview(job) {
+    setInterviewModal({ open: true, job, editInterview: null })
+  }
+
+  function openEditInterview(job, interview) {
+    setInterviewModal({ open: true, job, editInterview: interview })
+  }
+
+  function closeInterviewModal() {
+    setInterviewModal({ open: false, job: null, editInterview: null })
   }
 
   async function handleDelete() {
@@ -445,12 +518,31 @@ export default function JobList() {
       {/* Job details modal */}
       <JobDetailModal
         job={detailJob}
+        interviews={interviews}
+        statusSaving={statusSaving}
+        onStatusChange={handleDetailStatusChange}
+        onScheduleInterview={openScheduleInterview}
+        onEditInterview={openEditInterview}
         onClose={() => setDetailJob(null)}
         onEdit={(id) => {
           setDetailJob(null)
           navigate(`/jobs/${id}/edit`)
         }}
       />
+
+      {interviewModal.open && interviewModal.job && (
+        <InterviewScheduleModal
+          job={interviewModal.job}
+          editInterview={interviewModal.editInterview}
+          interviews={interviews}
+          getAuthHeaders={getAuthHeaders}
+          onClose={closeInterviewModal}
+          onSaved={async () => {
+            await fetchInterviews()
+            closeInterviewModal()
+          }}
+        />
+      )}
     </div>
   )
 }
@@ -459,13 +551,36 @@ function hasValue(val) {
   return val !== null && val !== undefined && String(val).trim() !== ''
 }
 
-function JobDetailModal({ job, onClose, onEdit }) {
+function JobDetailModal({
+  job,
+  interviews = [],
+  onScheduleInterview,
+  onEditInterview,
+  onClose,
+  onEdit,
+}) {
+  const [showInterviewDetails, setShowInterviewDetails] = useState(false)
+
+  useEffect(() => {
+    setShowInterviewDetails(false)
+  }, [job?.id])
+
   if (!job) return null
 
   const parsed = parseJobToForm(job)
   const companyName = hasValue(parsed.company_name) ? parsed.company_name.trim() : ''
   const jobTitle = hasValue(parsed.job_title) ? parsed.job_title.trim() : ''
   const status = hasValue(parsed.status) ? parsed.status.trim() : ''
+
+  const jobInterviews = interviews.filter(
+    iv => String(iv.job_id) === String(job.id)
+  )
+  const scheduledInterview = jobInterviews[0] || null
+  const showScheduleInterview =
+    status === 'Interview' && jobInterviews.length === 0
+  const parsedInterview = scheduledInterview
+    ? parseInterviewToForm(scheduledInterview)
+    : null
 
   const infoItems = [
     {
@@ -524,6 +639,111 @@ function JobDetailModal({ job, onClose, onEdit }) {
         </div>
 
         <div className="job-detail-modal__body">
+          {/* Interview Management Section */}
+          {(showScheduleInterview || scheduledInterview) && (
+            <div className="job-detail-interview-card">
+              {showScheduleInterview && (
+                <div className="job-detail-interview-prompt">
+                  <div>
+                    <strong>Interview Stage Active</strong>
+                    <p>Schedule your interview round directly from this application.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => onScheduleInterview(job)}
+                  >
+                    <CalendarPlus size={15} aria-hidden="true" />
+                    <span>Schedule Interview</span>
+                  </button>
+                </div>
+              )}
+
+              {scheduledInterview && parsedInterview && (
+                <div className="job-detail-interview-scheduled">
+                  <div className="job-detail-interview-top">
+                    <div>
+                      <span className="job-detail-interview-kicker">
+                        Scheduled Interview · {scheduledInterview.interview_type || 'Interview'}
+                      </span>
+                      <div className="job-detail-interview-datetime">
+                        <span>
+                          <Calendar size={14} aria-hidden="true" />
+                          {formatInterviewDate(scheduledInterview.interview_date)}
+                        </span>
+                        {scheduledInterview.interview_time && (
+                          <span>
+                            <Clock size={14} aria-hidden="true" />
+                            {formatInterviewTime(scheduledInterview.interview_time)}
+                            {parsedInterview.end_time ? ` – ${formatInterviewTime(parsedInterview.end_time)}` : ''}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="job-detail-interview-btns">
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setShowInterviewDetails(v => !v)}
+                      >
+                        <Eye size={14} aria-hidden="true" />
+                        <span>{showInterviewDetails ? 'Hide Interview' : 'View Interview'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => onEditInterview(job, scheduledInterview)}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                        <span>Edit Interview</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {showInterviewDetails && (
+                    <div className="job-detail-interview-meta">
+                      {parsedInterview.interviewer_name && (
+                        <div>
+                          <span className="job-detail-modal__label">Interviewer</span>
+                          <span className="job-detail-modal__value">
+                            <UserCheck size={13} aria-hidden="true" /> {parsedInterview.interviewer_name}
+                          </span>
+                        </div>
+                      )}
+                      {parsedInterview.interview_location && (
+                        <div>
+                          <span className="job-detail-modal__label">Location / Meeting Link</span>
+                          {isHttpUrl(parsedInterview.interview_location) ? (
+                            <a
+                              href={parsedInterview.interview_location}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="job-detail-modal__link"
+                            >
+                              <Link2 size={13} aria-hidden="true" />
+                              <span>Join / Open Link</span>
+                            </a>
+                          ) : (
+                            <span className="job-detail-modal__value">
+                              {parsedInterview.interview_location}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {parsedInterview.notes && (
+                        <div className="job-detail-interview-notes">
+                          <span className="job-detail-modal__label">Notes</span>
+                          <p className="job-detail-modal__notes">{parsedInterview.notes}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {infoItems.length > 0 && (
             <div className="job-detail-modal__grid">
               {infoItems.map(item => (
@@ -571,19 +791,135 @@ function JobDetailModal({ job, onClose, onEdit }) {
         <div className="modal-actions job-detail-modal__actions">
           <button
             type="button"
-            className="btn btn-secondary"
-            onClick={onClose}
-          >
-            Close
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary"
+            className="btn btn-primary job-detail-modal__edit-btn"
             onClick={() => onEdit(job.id)}
           >
             <Pencil size={14} aria-hidden="true" />
             <span>Edit Application</span>
           </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function InterviewScheduleModal({
+  job,
+  editInterview,
+  interviews = [],
+  getAuthHeaders,
+  onClose,
+  onSaved,
+}) {
+  const isEdit = Boolean(editInterview)
+  const [form, setForm] = useState(() =>
+    isEdit
+      ? parseInterviewToForm(editInterview)
+      : createInitialInterviewForm({ job_id: String(job.id) })
+  )
+  const [errors, setErrors] = useState({})
+  const [submitError, setSubmitError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  function handleChange(e) {
+    const { name, value } = e.target
+    setForm(prev => ({ ...prev, [name]: value }))
+    setErrors(prev => {
+      if (!prev[name] && !prev.duplicate) return prev
+      const next = { ...prev }
+      delete next[name]
+      delete next.duplicate
+      return next
+    })
+    setSubmitError('')
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    const editId = isEdit ? editInterview.id : null
+    const errs = validateInterviewForm(form, interviews, editId)
+    setErrors(errs)
+    if (errs.duplicate) {
+      setSubmitError(errs.duplicate)
+      return
+    }
+    if (Object.keys(errs).length > 0) return
+
+    setSaving(true)
+    setSubmitError('')
+    try {
+      const payload = serializeInterviewPayload(form)
+      const url = isEdit
+        ? `${API_URL}/api/interviews/${editInterview.id}`
+        : `${API_URL}/api/interviews`
+      const res = await fetch(url, {
+        method: isEdit ? 'PUT' : 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.success) {
+        setSubmitError(data.message || 'Failed to save interview.')
+        return
+      }
+      await onSaved()
+    } catch {
+      setSubmitError('Cannot connect to server.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="modal-overlay job-detail-overlay" onClick={onClose}>
+      <div
+        className="modal job-detail-modal interview-schedule-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="schedule-interview-modal-title"
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="job-detail-modal__header">
+          <div className="job-detail-modal__heading">
+            <h3 id="schedule-interview-modal-title" className="job-detail-modal__company">
+              {isEdit ? 'Edit Interview' : 'Schedule Interview'}
+            </h3>
+            <p className="job-detail-modal__title">
+              {job.company_name} — {job.job_title}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="job-detail-modal__close"
+            aria-label="Close interview modal"
+            onClick={onClose}
+            disabled={saving}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="job-detail-modal__body">
+          {submitError && (
+            <div className="alert alert-danger mb-16" role="alert">
+              <AlertTriangle size={16} />
+              <span>{submitError}</span>
+            </div>
+          )}
+
+          <InterviewFormSections
+            form={form}
+            errors={errors}
+            onChange={handleChange}
+            onSubmit={handleSubmit}
+            onCancel={onClose}
+            saving={saving}
+            submitLabel={isEdit ? 'Update Interview' : 'Schedule Interview'}
+            savingLabel="Saving..."
+            lockJob
+            lockedCompany={job.company_name}
+            lockedPosition={job.job_title}
+          />
         </div>
       </div>
     </div>

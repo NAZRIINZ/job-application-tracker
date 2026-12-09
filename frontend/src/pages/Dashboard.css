@@ -2802,12 +2802,17 @@ button.jd-calendar-event:focus-visible {
    ========================================================= */
 
 .jd-event-listing {
+    flex-shrink: 0;
+    width: 100%;
+    height: auto;
+    min-width: 0;
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 12px;
     overflow: hidden;
     box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     cursor: pointer;
+    box-sizing: border-box;
     transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
 }
 
@@ -3016,7 +3021,30 @@ button.jd-calendar-event:focus-visible {
     outline-offset: 2px;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 768px) {
+    .jd-details-card,
+    .jd-dashboard .jd-details-card {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        min-height: auto;
+        overflow: visible;
+        box-sizing: border-box;
+    }
+
+    .jd-details-list,
+    .jd-dashboard .jd-details-list {
+        max-height: none;
+        overflow: visible;
+        height: auto;
+        padding-right: 0;
+    }
+
+    .jd-event-listing {
+        flex-shrink: 0;
+        height: auto;
+    }
+
     .jd-details-card .jd-add-event {
         width: 100%;
         box-sizing: border-box;

@@ -26,7 +26,6 @@ import Calendar from './pages/Calendar'
 import JobList    from './pages/JobList'
 import AddJob     from './pages/AddJob'
 import EditJob    from './pages/EditJob'
-import Interviews from './pages/Interviews'
 import Profile    from './pages/Profile'
 
 // Loading spinner for initial auth check
@@ -98,7 +97,7 @@ function App() {
           <Route path="/jobs"             element={<ProtectedRoute><JobList /></ProtectedRoute>} />
           <Route path="/jobs/new"         element={<ProtectedRoute><AddJob /></ProtectedRoute>} />
           <Route path="/jobs/:id/edit"    element={<ProtectedRoute><EditJob /></ProtectedRoute>} />
-          <Route path="/interviews"       element={<ProtectedRoute><Interviews /></ProtectedRoute>} />
+          <Route path="/interviews"       element={<Navigate to="/calendar" replace />} />
           <Route path="/profile"         element={<ProtectedRoute><Profile /></ProtectedRoute>} />
 
           {/* Catch-all redirect */}

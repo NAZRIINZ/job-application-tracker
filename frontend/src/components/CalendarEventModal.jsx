@@ -429,6 +429,13 @@ export default function CalendarEventModal({
     };
   }, [isOpen, event?.id, mode, detailInfoItems, detailTextSections]);
 
+  const hasScheduledInterview = useMemo(() => {
+    if (!event) return false;
+    if (isInterview) return true;
+    if (!linkedJobId) return false;
+    return interviews.some(iv => String(iv.job_id) === String(linkedJobId));
+  }, [event, isInterview, linkedJobId, interviews]);
+
   if (!event) return null;
 
   const companyName = cleanText(
@@ -445,12 +452,6 @@ export default function CalendarEventModal({
 
   const currentJobStatus =
     cleanText(rawJob?.status || event.status) || 'Applied';
-
-  const hasScheduledInterview = useMemo(() => {
-    if (isInterview) return true;
-    if (!linkedJobId) return false;
-    return interviews.some(iv => String(iv.job_id) === String(linkedJobId));
-  }, [isInterview, linkedJobId, interviews]);
 
   const showScheduleInterview =
     Boolean(linkedJobId) &&
