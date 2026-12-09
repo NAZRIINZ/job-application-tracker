@@ -3135,6 +3135,72 @@ tbody tr:hover {
     gap: 6px;
 }
 
+/* Inline Status Editing in Job List */
+.inline-status-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px 2px 2px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.inline-status-trigger:hover:not(:disabled) {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+}
+
+.inline-status-trigger:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.inline-status-trigger:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.inline-status-chevron {
+    color: var(--gray-500);
+    flex-shrink: 0;
+}
+
+.inline-status-edit {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.inline-status-select {
+    width: auto;
+    min-width: 138px;
+    height: 32px;
+    padding: 4px 8px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+.inline-status-spinner {
+    color: var(--primary);
+    animation: inlineSpin 0.8s linear infinite;
+    flex-shrink: 0;
+}
+
+@keyframes inlineSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.inline-status-toast {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 @media (max-width: 768px) {
     .job-detail-overlay {
         padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import API_URL from '../api'
@@ -17,6 +17,7 @@ import {
 import {
   Search, X, AlertTriangle, ClipboardList, ExternalLink, Pencil, Trash2,
   MapPin, Banknote, Calendar, Eye, CalendarPlus, Clock, UserCheck, Link2,
+  ChevronDown, CheckCircle2, Loader2,
 } from 'lucide-react'
 
 const STATUS_OPTIONS = [
@@ -53,15 +54,30 @@ export default function JobList() {
   const [deleteModal, setDeleteModal] = useState({ open: false, jobId: null, name: '' })
   const [deleting,    setDeleting]    = useState(false)
 
-  // View details modal & interviews
+  // View details modal, inline status editing & interviews
   const [detailJob, setDetailJob] = useState(null)
   const [interviews, setInterviews] = useState([])
-  const [statusSaving, setStatusSaving] = useState(false)
+  const [editingStatusJobId, setEditingStatusJobId] = useState(null)
+  const [updatingStatusIds, setUpdatingStatusIds] = useState({})
+  const [toast, setToast] = useState(null)
+  const toastTimerRef = useRef(null)
   const [interviewModal, setInterviewModal] = useState({
     open: false,
     job: null,
     editInterview: null,
   })
+
+  const showToast = useCallback((type, message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    setToast({ type, message })
+    toastTimerRef.current = setTimeout(() => setToast(null), 4000)
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
 
   // useCallback memoizes the function so it doesn't re-create on every render
   const fetchJobs = useCallback(async () => {
@@ -132,28 +148,62 @@ export default function JobList() {
     setDeleteModal({ open: true, jobId: job.id, name: job.company_name })
   }
 
-  async function handleDetailStatusChange(job, newStatus) {
-    if (!job || statusSaving || job.status === newStatus) return
-    setStatusSaving(true)
+  async function handleInlineStatusUpdate(job, newStatus) {
+    if (!job || updatingStatusIds[job.id]) return
+    if (job.status === newStatus) {
+      setEditingStatusJobId(null)
+      return
+    }
+
+    const jobKey = String(job.id)
+    setUpdatingStatusIds(prev => ({ ...prev, [jobKey]: true }))
+
     try {
-      const parsed = parseJobToForm(job)
       const res = await fetch(`${API_URL}/api/jobs/${job.id}`, {
         method: 'PUT',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ ...parsed, status: newStatus }),
+        body: JSON.stringify({ status: newStatus }),
       })
-      const data = await res.json()
-      if (!res.ok || !data.success) {
-        alert(data.message || 'Failed to update status.')
+
+      let data = {}
+      try {
+        data = await res.json()
+      } catch {
+        data = {}
+      }
+
+      if (res.status === 401) {
+        showToast('error', 'Session expired. Please sign in again.')
         return
       }
-      const updatedJob = data.data ? { ...job, ...data.data } : { ...job, status: newStatus }
-      setJobs(prev => prev.map(j => (String(j.id) === String(job.id) ? updatedJob : j)))
-      setDetailJob(updatedJob)
+
+      if (!res.ok || !data.success) {
+        showToast('error', data.message || 'Failed to update application status.')
+        return
+      }
+
+      const updatedJob = data.data
+        ? { ...job, ...data.data }
+        : { ...job, status: newStatus }
+
+      setJobs(prev =>
+        prev.map(j => (String(j.id) === jobKey ? updatedJob : j))
+      )
+      setDetailJob(prev =>
+        prev && String(prev.id) === jobKey ? updatedJob : prev
+      )
+      setEditingStatusJobId(null)
+
+      const displayLabel = newStatus === 'Wishlist' ? 'Saved Jobs' : newStatus
+      showToast('success', `${job.company_name} updated to ${displayLabel}.`)
     } catch {
-      alert('Failed to connect to server.')
+      showToast('error', 'Network error. Could not update status.')
     } finally {
-      setStatusSaving(false)
+      setUpdatingStatusIds(prev => {
+        const next = { ...prev }
+        delete next[jobKey]
+        return next
+      })
     }
   }
 
@@ -206,6 +256,28 @@ export default function JobList() {
           </Link>
         </div>
       </div>
+
+      {toast && (
+        <div
+          className={`alert ${toast.type === 'error' ? 'alert-danger' : 'alert-success'} mb-16 inline-status-toast`}
+          role={toast.type === 'error' ? 'alert' : 'status'}
+        >
+          {toast.type === 'error' ? (
+            <AlertTriangle size={16} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={16} aria-hidden="true" />
+          )}
+          <span style={{ flex: 1 }}>{toast.message}</span>
+          <button
+            type="button"
+            className="btn btn-icon"
+            onClick={() => setToast(null)}
+            aria-label="Dismiss notification"
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
 
       {/* Search and filters */}
       <div className="card mb-16 jobs-filters-card">
@@ -361,7 +433,16 @@ export default function JobList() {
                         </span>
                       </td>
                       <td>
-                        <StatusBadge status={job.status} />
+                        <InlineStatusCell
+                          job={job}
+                          isEditing={editingStatusJobId === job.id}
+                          isUpdating={Boolean(updatingStatusIds[String(job.id)])}
+                          onStartEdit={() => setEditingStatusJobId(job.id)}
+                          onCancelEdit={() => setEditingStatusJobId(null)}
+                          onSelectStatus={nextStatus =>
+                            handleInlineStatusUpdate(job, nextStatus)
+                          }
+                        />
                       </td>
                       <td>
                         <div className="action-buttons">
@@ -425,7 +506,16 @@ export default function JobList() {
                 </div>
 
                 <div className="job-mobile-card__footer">
-                  <StatusBadge status={job.status} />
+                  <InlineStatusCell
+                    job={job}
+                    isEditing={editingStatusJobId === job.id}
+                    isUpdating={Boolean(updatingStatusIds[String(job.id)])}
+                    onStartEdit={() => setEditingStatusJobId(job.id)}
+                    onCancelEdit={() => setEditingStatusJobId(null)}
+                    onSelectStatus={nextStatus =>
+                      handleInlineStatusUpdate(job, nextStatus)
+                    }
+                  />
 
                   <div className="job-mobile-card__actions">
                     <button
@@ -519,8 +609,6 @@ export default function JobList() {
       <JobDetailModal
         job={detailJob}
         interviews={interviews}
-        statusSaving={statusSaving}
-        onStatusChange={handleDetailStatusChange}
         onScheduleInterview={openScheduleInterview}
         onEditInterview={openEditInterview}
         onClose={() => setDetailJob(null)}
@@ -544,6 +632,63 @@ export default function JobList() {
         />
       )}
     </div>
+  )
+}
+
+function InlineStatusCell({
+  job,
+  isEditing,
+  isUpdating,
+  onStartEdit,
+  onCancelEdit,
+  onSelectStatus,
+}) {
+  if (isEditing) {
+    return (
+      <div className="inline-status-edit">
+        <select
+          autoFocus
+          aria-label={`Change status for ${job.company_name}`}
+          className="form-control inline-status-select"
+          value={job.status}
+          disabled={isUpdating}
+          onChange={e => onSelectStatus(e.target.value)}
+          onBlur={() => {
+            if (!isUpdating) onCancelEdit()
+          }}
+          onKeyDown={e => {
+            if (e.key === 'Escape') onCancelEdit()
+          }}
+        >
+          {STATUS_OPTIONS.map(opt => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        {isUpdating && (
+          <Loader2 size={14} className="inline-status-spinner" aria-hidden="true" />
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      className="inline-status-trigger"
+      onClick={onStartEdit}
+      disabled={isUpdating}
+      title="Click to change status"
+      aria-label={`Status: ${job.status === 'Wishlist' ? 'Saved Jobs' : job.status}. Click to change.`}
+    >
+      <StatusBadge status={job.status} />
+      {isUpdating ? (
+        <Loader2 size={13} className="inline-status-spinner" aria-hidden="true" />
+      ) : (
+        <ChevronDown size={12} className="inline-status-chevron" aria-hidden="true" />
+      )}
+    </button>
   )
 }
 
