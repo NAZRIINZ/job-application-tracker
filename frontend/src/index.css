@@ -968,6 +968,26 @@ tbody tr:hover {
   background: var(--gray-50);
 }
 
+tbody tr.job-row-clickable {
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+tbody tr.job-row-clickable:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.job-mobile-card--clickable {
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.job-mobile-card--clickable:hover {
+  background: var(--gray-50);
+  border-color: var(--gray-300);
+}
+
 .company-cell {
   display: flex;
   flex-direction: column;

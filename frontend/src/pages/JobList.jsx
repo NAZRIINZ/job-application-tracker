@@ -404,7 +404,19 @@ export default function JobList() {
                 </thead>
                 <tbody>
                   {jobs.map(job => (
-                    <tr key={job.id}>
+                    <tr
+                      key={job.id}
+                      className="job-row-clickable"
+                      tabIndex={0}
+                      onClick={() => setDetailJob(job)}
+                      onKeyDown={e => {
+                        if (e.target !== e.currentTarget) return
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          setDetailJob(job)
+                        }
+                      }}
+                    >
                       <td>
                         <div className="company-cell">
                           <span className="company-name">{job.company_name}</span>
@@ -432,7 +444,7 @@ export default function JobList() {
                           {isOverdue(job.follow_up_date) && ' ⚠'}
                         </span>
                       </td>
-                      <td>
+                      <td onClick={e => e.stopPropagation()}>
                         <InlineStatusCell
                           job={job}
                           isEditing={editingStatusJobId === job.id}
@@ -444,28 +456,29 @@ export default function JobList() {
                           }
                         />
                       </td>
-                      <td>
+                      <td onClick={e => e.stopPropagation()}>
                         <div className="action-buttons">
                           <button
                             type="button"
                             className="btn btn-icon"
-                            title="View Details"
-                            aria-label={`View details for ${job.company_name}`}
-                            onClick={() => setDetailJob(job)}
-                          >
-                            <Eye size={15} aria-hidden="true" />
-                          </button>
-                          <button
-                            className="btn btn-icon"
                             title="Edit"
-                            onClick={() => navigate(`/jobs/${job.id}/edit`)}
+                            aria-label={`Edit ${job.company_name}`}
+                            onClick={e => {
+                              e.stopPropagation()
+                              navigate(`/jobs/${job.id}/edit`)
+                            }}
                           >
                             ✏️
                           </button>
                           <button
+                            type="button"
                             className="btn btn-icon"
                             title="Delete"
-                            onClick={() => openDeleteModal(job)}
+                            aria-label={`Delete ${job.company_name}`}
+                            onClick={e => {
+                              e.stopPropagation()
+                              openDeleteModal(job)
+                            }}
                             style={{ color: '#ef4444' }}
                           >
                             🗑️
@@ -482,7 +495,11 @@ export default function JobList() {
           {/* Mobile compact cards */}
           <div className="jobs-mobile-list">
             {jobs.map(job => (
-              <article key={job.id} className="job-mobile-card">
+              <article
+                key={job.id}
+                className="job-mobile-card job-mobile-card--clickable"
+                onClick={() => setDetailJob(job)}
+              >
                 <div className="job-mobile-card__top">
                   <div className="job-mobile-card__identity">
                     <h3 className="job-mobile-card__company">{job.company_name}</h3>
@@ -505,7 +522,7 @@ export default function JobList() {
                   </span>
                 </div>
 
-                <div className="job-mobile-card__footer">
+                <div className="job-mobile-card__footer" onClick={e => e.stopPropagation()}>
                   <InlineStatusCell
                     job={job}
                     isEditing={editingStatusJobId === job.id}
@@ -520,20 +537,13 @@ export default function JobList() {
                   <div className="job-mobile-card__actions">
                     <button
                       type="button"
-                      className="job-mobile-action-btn"
-                      title="View Details"
-                      aria-label={`View details for ${job.company_name}`}
-                      onClick={() => setDetailJob(job)}
-                    >
-                      <Eye size={14} aria-hidden="true" />
-                      <span>Details</span>
-                    </button>
-                    <button
-                      type="button"
                       className="job-mobile-icon-btn"
                       title="Edit"
                       aria-label={`Edit ${job.company_name}`}
-                      onClick={() => navigate(`/jobs/${job.id}/edit`)}
+                      onClick={e => {
+                        e.stopPropagation()
+                        navigate(`/jobs/${job.id}/edit`)
+                      }}
                     >
                       <Pencil size={14} aria-hidden="true" />
                     </button>
@@ -542,7 +552,10 @@ export default function JobList() {
                       className="job-mobile-icon-btn job-mobile-icon-btn--danger"
                       title="Delete"
                       aria-label={`Delete ${job.company_name}`}
-                      onClick={() => openDeleteModal(job)}
+                      onClick={e => {
+                        e.stopPropagation()
+                        openDeleteModal(job)
+                      }}
                     >
                       <Trash2 size={14} aria-hidden="true" />
                     </button>
