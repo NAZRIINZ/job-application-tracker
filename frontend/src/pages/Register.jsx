@@ -73,9 +73,9 @@ export default function Register() {
   }
 
   return (
-    <div className="auth-page">
-      <div className="auth-card auth-card--wide">
-              <div className="auth-logo">💼</div>
+    <div className="auth-page auth-page--register">
+      <div className="auth-card auth-card--wide auth-card--register">
+          <div className="auth-logo">💼</div>
         <h1 className="auth-title">Create your account</h1>
         <p className="auth-subtitle">Start tracking your job applications today</p>
 

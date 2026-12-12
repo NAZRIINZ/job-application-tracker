@@ -1153,6 +1153,39 @@ tbody tr.job-row-clickable:focus-visible {
   max-width: 480px;
 }
 
+.auth-page--register {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.auth-card--register {
+  margin: auto;
+  max-height: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 28px 36px;
+  border-radius: 22px;
+  box-sizing: border-box;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.auth-card--register::-webkit-scrollbar {
+  display: none;
+}
+
+.auth-card--register .auth-subtitle {
+  margin-bottom: 20px;
+}
+
+.auth-card--register .auth-footer {
+  margin-top: 16px;
+}
+
 .auth-card .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1788,6 +1821,26 @@ tbody tr.job-row-clickable:focus-visible {
   }
 
   .auth-card {
+    padding: 28px 24px;
+  }
+
+  .auth-page--register {
+    padding: 16px;
+    align-items: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .auth-page--register::-webkit-scrollbar {
+    display: none;
+  }
+
+  .auth-card--register {
+    max-height: none;
+    overflow: visible;
     padding: 28px 24px;
   }
 
