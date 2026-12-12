@@ -718,9 +718,11 @@ function JobDetailModal({
   onEdit,
 }) {
   const [showInterviewDetails, setShowInterviewDetails] = useState(false)
+  const [logoFailed, setLogoFailed] = useState(false)
 
   useEffect(() => {
     setShowInterviewDetails(false)
+    setLogoFailed(false)
   }, [job?.id])
 
   if (!job) return null
@@ -740,55 +742,81 @@ function JobDetailModal({
     ? parseInterviewToForm(scheduledInterview)
     : null
 
-  const infoItems = [
+  const jobLink = hasValue(parsed.job_link) ? parsed.job_link.trim() : ''
+  const leftItems = [
+    { label: 'Company Name', value: companyName },
+    { label: 'Company Location', value: hasValue(parsed.location) ? parsed.location.trim() : '' },
+    { label: 'Job Post URL', value: jobLink, isLink: true },
+    { label: 'Application Status', value: status, isStatus: true },
     {
       label: 'Applied Date',
       value: hasValue(job.application_date) ? formatDate(job.application_date) : '',
     },
+    { label: 'Notes', value: hasValue(parsed.notes) ? parsed.notes.trim() : '', multiline: true },
+  ].filter(item => hasValue(item.value))
+
+  const rightItems = [
+    { label: 'Job Position', value: jobTitle },
+    { label: 'Salary', value: hasValue(parsed.salary) ? parsed.salary.trim() : '' },
+    { label: 'Job Type', value: hasValue(parsed.job_type) ? parsed.job_type.trim() : '' },
+    { label: 'Work Mode', value: hasValue(parsed.work_mode) ? parsed.work_mode.trim() : '' },
     {
       label: 'Follow-up Date',
       value: hasValue(job.follow_up_date) ? formatDate(job.follow_up_date) : '',
       overdue: hasValue(job.follow_up_date) && isOverdue(job.follow_up_date),
     },
-    { label: 'Location', value: hasValue(parsed.location) ? parsed.location.trim() : '' },
-    { label: 'Salary', value: hasValue(parsed.salary) ? parsed.salary.trim() : '' },
-    { label: 'Job Type', value: hasValue(parsed.job_type) ? parsed.job_type.trim() : '' },
-    { label: 'Work Mode', value: hasValue(parsed.work_mode) ? parsed.work_mode.trim() : '' },
   ].filter(item => hasValue(item.value))
 
-  const jobLink = hasValue(parsed.job_link) ? parsed.job_link.trim() : ''
   const textSections = [
     { label: 'Job Description', value: hasValue(parsed.job_description) ? parsed.job_description.trim() : '' },
-    { label: 'Notes', value: hasValue(parsed.notes) ? parsed.notes.trim() : '' },
     { label: 'Additional Details', value: hasValue(parsed.additional_details) ? parsed.additional_details.trim() : '' },
   ].filter(section => hasValue(section.value))
+
+  const renderColumnItem = item => (
+    <div key={item.label} className="job-info-item">
+      <span className="job-detail-modal__label">{item.label}</span>
+      {item.isStatus ? (
+        <div className="job-info-item__badge">
+          <StatusBadge status={item.value} />
+        </div>
+      ) : item.isLink ? (
+        <a
+          href={item.value}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="job-detail-modal__link"
+        >
+          <span>Open Job Posting</span>
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
+      ) : (
+        <span
+          className={`job-info-item__value ${item.multiline ? 'job-info-item__multiline' : ''}`}
+          style={item.overdue ? { color: '#ef4444' } : undefined}
+        >
+          {item.value}
+          {item.overdue && ' ⚠'}
+        </span>
+      )}
+    </div>
+  )
 
   return (
     <div className="modal-overlay job-detail-overlay" onClick={onClose}>
       <div
-        className="modal job-detail-modal"
+        className="modal job-detail-modal job-info-modal"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="job-detail-company"
+        aria-labelledby="job-detail-title"
         onClick={e => e.stopPropagation()}
       >
-        <div className="job-detail-modal__header">
-          <div className="job-detail-modal__heading">
-            {companyName && (
-              <h3 id="job-detail-company" className="job-detail-modal__company">
-                {companyName}
-              </h3>
-            )}
-            {jobTitle && <p className="job-detail-modal__title">{jobTitle}</p>}
-            {status && (
-              <div className="job-detail-modal__status">
-                <StatusBadge status={status} />
-              </div>
-            )}
-          </div>
+        <div className="job-info-header">
+          <h3 id="job-detail-title" className="job-info-header__title">
+            Job Information
+          </h3>
           <button
             type="button"
-            className="job-detail-modal__close"
+            className="job-info-header__close"
             aria-label="Close details"
             onClick={onClose}
           >
@@ -796,22 +824,62 @@ function JobDetailModal({
           </button>
         </div>
 
-        <div className="job-detail-modal__body">
+        <div className="job-detail-modal__body job-info-body">
+          <div className="job-info-body-actions">
+            <button
+              type="button"
+              className="job-info-edit-btn"
+              title="Edit Application"
+              aria-label={`Edit ${companyName || 'application'}`}
+              onClick={() => onEdit(job.id)}
+            >
+              <Pencil size={16} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="job-info-columns">
+            <div className="job-info-col">
+              {leftItems.map(renderColumnItem)}
+            </div>
+
+            <div className="job-info-col">
+              {hasValue(job.company_logo) && !logoFailed && (
+                <div className="job-info-item">
+                  <span className="job-detail-modal__label">Company Logo</span>
+                  <div className="job-info-logo-wrap">
+                    <img
+                      src={job.company_logo}
+                      alt={`${companyName || 'Company'} logo`}
+                      className="job-info-logo"
+                      onError={() => setLogoFailed(true)}
+                    />
+                  </div>
+                </div>
+              )}
+              {rightItems.map(renderColumnItem)}
+            </div>
+          </div>
+
           {/* Interview Management Section */}
           {(showScheduleInterview || scheduledInterview) && (
-            <div className="job-detail-interview-card">
+            <div className="job-detail-interview-card job-info-interview-card">
               {showScheduleInterview && (
                 <div className="job-detail-interview-prompt">
-                  <div>
-                    <strong>Interview Stage Active</strong>
-                    <p>Schedule your interview round directly from this application.</p>
+                  <div className="job-detail-interview-prompt__lead">
+                    <span className="job-detail-interview-icon" aria-hidden="true">
+                      <CalendarPlus size={16} />
+                    </span>
+                    <div>
+                      <strong>Interview Stage Active</strong>
+                      <p>Schedule your interview round to track dates, times, and notes.</p>
+                    </div>
                   </div>
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-primary btn-sm job-detail-interview-cta"
                     onClick={() => onScheduleInterview(job)}
                   >
-                    <CalendarPlus size={15} aria-hidden="true" />
+                    <CalendarPlus size={14} aria-hidden="true" />
                     <span>Schedule Interview</span>
                   </button>
                 </div>
@@ -902,40 +970,8 @@ function JobDetailModal({
             </div>
           )}
 
-          {infoItems.length > 0 && (
-            <div className="job-detail-modal__grid">
-              {infoItems.map(item => (
-                <div key={item.label} className="job-detail-modal__item">
-                  <span className="job-detail-modal__label">{item.label}</span>
-                  <span
-                    className="job-detail-modal__value"
-                    style={item.overdue ? { color: '#ef4444' } : undefined}
-                  >
-                    {item.value}
-                    {item.overdue && ' ⚠'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {(jobLink || textSections.length > 0) && (
+          {textSections.length > 0 && (
             <div className="job-detail-modal__additional">
-              {jobLink && (
-                <div className="job-detail-modal__section">
-                  <span className="job-detail-modal__label">Job Link</span>
-                  <a
-                    href={jobLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="job-detail-modal__link"
-                  >
-                    <ExternalLink size={14} aria-hidden="true" />
-                    <span>Open Job Posting</span>
-                  </a>
-                </div>
-              )}
-
               {textSections.map(section => (
                 <div key={section.label} className="job-detail-modal__section">
                   <span className="job-detail-modal__label">{section.label}</span>
@@ -944,17 +980,6 @@ function JobDetailModal({
               ))}
             </div>
           )}
-        </div>
-
-        <div className="modal-actions job-detail-modal__actions">
-          <button
-            type="button"
-            className="btn btn-primary job-detail-modal__edit-btn"
-            onClick={() => onEdit(job.id)}
-          >
-            <Pencil size={14} aria-hidden="true" />
-            <span>Edit Application</span>
-          </button>
         </div>
       </div>
     </div>

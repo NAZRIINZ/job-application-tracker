@@ -3,8 +3,8 @@ import {
   AlertTriangle,
   ArrowLeft,
   Banknote,
+  Briefcase,
   Calendar,
-  CalendarPlus,
   ChevronDown,
   Clock,
   ExternalLink,
@@ -436,6 +436,25 @@ export default function CalendarEventModal({
     return interviews.some(iv => String(iv.job_id) === String(linkedJobId));
   }, [event, isInterview, linkedJobId, interviews]);
 
+  const eventDateText = useMemo(() => {
+    if (!event) return '';
+    const rawDate = isInterview
+      ? rawInterview?.interview_date || event.date
+      : rawJob?.application_date || event.date;
+    const formatted = rawDate ? formatDisplayDate(rawDate) : '';
+    return formatted && formatted !== '—' ? formatted : '';
+  }, [event, isInterview, rawInterview, rawJob]);
+
+  const eventTimeText = useMemo(() => {
+    if (!event || !isInterview) return '';
+    const startRaw = cleanText(parsedInterview?.start_time || rawInterview?.interview_time);
+    const startFmt = startRaw ? safeFormatTime(startRaw) : '';
+    const endRaw = cleanText(parsedInterview?.end_time);
+    const endFmt = endRaw ? safeFormatTime(endRaw) : '';
+    if (startFmt && endFmt) return `${startFmt} – ${endFmt}`;
+    return startFmt || '';
+  }, [event, isInterview, parsedInterview, rawInterview]);
+
   if (!event) return null;
 
   const companyName = cleanText(
@@ -633,13 +652,6 @@ export default function CalendarEventModal({
           ? `Schedule Interview — ${companyName}`
           : jobTitle;
 
-  const modalSubtitleText =
-    mode === 'details'
-      ? companyName
-      : mode === 'schedule-interview'
-        ? `Linked to ${jobTitle}`
-        : jobTitle;
-
   return (
     <div
       className="cem-overlay"
@@ -656,35 +668,19 @@ export default function CalendarEventModal({
       >
         {/* Header */}
         <header className="cem-header">
-          <div className="cem-header-left">
-            <div className="cem-title-block">
-              <div className="cem-type-row">
-                <span className={`cem-type-pill ${event.type || 'application'}`}>
-                  {getEventTypeLabel(event)}
-                </span>
-                <span className={`cem-status-pill ${statusPillClass}`}>
-                  {statusBadgeText}
-                </span>
-              </div>
-              <h2 id="cem-modal-title" className="cem-title">
-                {modalTitleText}
-              </h2>
-              <p className="cem-subtitle">{modalSubtitleText}</p>
-            </div>
-          </div>
-
-          <div className="cem-header-right">
-            <button
-              type="button"
-              className="cem-icon-btn"
-              onClick={onClose}
-              disabled={saving || deleting}
-              aria-label="Close modal"
-              title="Close"
-            >
-              <X size={18} />
-            </button>
-          </div>
+          <h2 id="cem-modal-title" className="cem-title">
+            {modalTitleText}
+          </h2>
+          <button
+            type="button"
+            className="cem-icon-btn"
+            onClick={onClose}
+            disabled={saving || deleting}
+            aria-label="Close modal"
+            title="Close"
+          >
+            <X size={18} />
+          </button>
         </header>
 
         {/* Body */}
@@ -765,33 +761,148 @@ export default function CalendarEventModal({
 
           {mode === 'details' && (
             <>
-              {detailInfoItems.length > 0 && (
-                <div className="cem-detail-grid">
-                  {detailInfoItems.map(item => {
-                    const Icon = item.icon;
-                    return (
-                      <div key={item.label} className="cem-detail-item">
-                        <span className="cem-detail-label">{item.label}</span>
-                        {item.href ? (
-                          <a
-                            href={item.href}
-                            target={item.isMail ? undefined : '_blank'}
-                            rel={item.isMail ? undefined : 'noopener noreferrer'}
-                            className="cem-detail-link"
-                          >
-                            {Icon && <Icon size={13} aria-hidden="true" />}
-                            <span>{item.value}</span>
-                            {!item.isMail && <ExternalLink size={12} aria-hidden="true" />}
-                          </a>
-                        ) : (
-                          <span className="cem-detail-value">
-                            {Icon && <Icon size={13} aria-hidden="true" />}
-                            <span>{item.value}</span>
-                          </span>
-                        )}
+              <div className="cem-body-actions">
+                <button
+                  type="button"
+                  className="cem-action-icon-btn"
+                  onClick={openEditForm}
+                  disabled={saving || deleting}
+                  title={isInterview ? 'Edit Interview' : 'Edit Application'}
+                  aria-label={isInterview ? 'Edit Interview' : 'Edit Application'}
+                >
+                  <Pencil size={16} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="cem-action-icon-btn cem-action-icon-btn--danger"
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={saving || deleting}
+                  title={isInterview ? 'Delete Interview' : 'Delete Application'}
+                  aria-label={isInterview ? 'Delete Interview' : 'Delete Application'}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="cem-columns">
+                <div className="cem-col">
+                  <div className="cem-info-item">
+                    <span className="cem-info-label">Company Name</span>
+                    <span className="cem-info-value">{companyName}</span>
+                  </div>
+                  <div className="cem-info-item">
+                    <span className="cem-info-label">Event Type</span>
+                    <span className="cem-info-value">{getEventTypeLabel(event)}</span>
+                  </div>
+                  {eventDateText && (
+                    <div className="cem-info-item">
+                      <span className="cem-info-label">Event Date</span>
+                      <span className="cem-info-value">{eventDateText}</span>
+                    </div>
+                  )}
+                  {isInterview ? (
+                    cleanText(rawInterview?.interview_type) && (
+                      <div className="cem-info-item">
+                        <span className="cem-info-label">Interview Type</span>
+                        <span className="cem-info-value">{cleanText(rawInterview?.interview_type)}</span>
                       </div>
-                    );
-                  })}
+                    )
+                  ) : (
+                    cleanText(parsedJob?.location || rawJob?.location) && (
+                      <div className="cem-info-item">
+                        <span className="cem-info-label">Location</span>
+                        <span className="cem-info-value">{cleanText(parsedJob?.location || rawJob?.location)}</span>
+                      </div>
+                    )
+                  )}
+                </div>
+
+                <div className="cem-col">
+                  <div className="cem-info-item">
+                    <span className="cem-info-label">Job Position</span>
+                    <span className="cem-info-value">{jobTitle}</span>
+                  </div>
+                  <div className="cem-info-item">
+                    <span className="cem-info-label">Event Status</span>
+                    <span className="cem-info-badge">
+                      <span className={`cem-status-pill ${statusPillClass}`}>
+                        {statusBadgeText}
+                      </span>
+                    </span>
+                  </div>
+                  {isInterview ? (
+                    interviewRoundLabel && (
+                      <div className="cem-info-item">
+                        <span className="cem-info-label">Interview Round</span>
+                        <span className="cem-info-value">{interviewRoundLabel}</span>
+                      </div>
+                    )
+                  ) : (
+                    cleanText(parsedJob?.job_type || rawJob?.job_type) && (
+                      <div className="cem-info-item">
+                        <span className="cem-info-label">Job Type</span>
+                        <span className="cem-info-value">{cleanText(parsedJob?.job_type || rawJob?.job_type)}</span>
+                      </div>
+                    )
+                  )}
+                  {isInterview ? (
+                    eventTimeText && (
+                      <div className="cem-info-item">
+                        <span className="cem-info-label">Interview Time</span>
+                        <span className="cem-info-value">{eventTimeText}</span>
+                      </div>
+                    )
+                  ) : (
+                    cleanText(parsedJob?.salary || rawJob?.salary) && (
+                      <div className="cem-info-item">
+                        <span className="cem-info-label">Salary</span>
+                        <span className="cem-info-value">{cleanText(parsedJob?.salary || rawJob?.salary)}</span>
+                      </div>
+                    )
+                  )}
+                </div>
+              </div>
+
+              {(isInterview || showScheduleInterview) && (
+                <div className="cem-interview-card">
+                  <div className="cem-interview-card-info">
+                    <span className="cem-interview-card-kicker">
+                      {isInterview
+                        ? `Scheduled Interview · ${cleanText(rawInterview?.interview_type) || 'Interview'}`
+                        : 'Interview Stage Active'}
+                    </span>
+                    <span className="cem-interview-card-date">
+                      <Calendar size={14} aria-hidden="true" />
+                      <span>
+                        {isInterview
+                          ? `${eventDateText || 'Scheduled'}${eventTimeText ? ` · ${eventTimeText}` : ''}`
+                          : 'Schedule an interview round for this application'}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="cem-interview-card-actions">
+                    {isInterview ? (
+                      <button
+                        type="button"
+                        className="cem-btn cem-btn-primary cem-compact-btn"
+                        onClick={openEditForm}
+                        disabled={saving || deleting}
+                      >
+                        <Pencil size={13} aria-hidden="true" />
+                        <span>Edit Interview</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="cem-btn cem-btn-primary cem-compact-btn"
+                        onClick={openScheduleInterviewForm}
+                        disabled={saving || deleting}
+                      >
+                        <Calendar size={13} aria-hidden="true" />
+                        <span>Schedule Interview</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -871,32 +982,6 @@ export default function CalendarEventModal({
           </div>
         </div>
 
-        {/* Footer Actions */}
-        {mode === 'details' && (
-          <footer className="cem-footer">
-            <button
-              type="button"
-              className="cem-btn cem-btn-primary cem-footer-btn"
-              onClick={openEditForm}
-              disabled={saving || deleting}
-            >
-              <Pencil size={14} aria-hidden="true" />
-              <span>Edit</span>
-            </button>
-
-            {showScheduleInterview && (
-              <button
-                type="button"
-                className="cem-btn cem-btn-secondary cem-footer-btn"
-                onClick={openScheduleInterviewForm}
-                disabled={saving || deleting}
-              >
-                <Calendar size={14} aria-hidden="true" />
-                <span>Schedule Interview</span>
-              </button>
-            )}
-          </footer>
-        )}
       </div>
 
       {/* Delete Confirmation Dialog */}
