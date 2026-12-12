@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import API_URL from '../api'
 import { StatusBadge, LoadingSpinner, ConfirmModal } from '../components/Layout'
 import InterviewFormSections from '../components/InterviewFormSections'
+import ScrollableModalBody from '../components/ModalScrollControls'
 import { parseJobToForm } from '../utils/jobFormUtils'
 import {
   createInitialInterviewForm,
@@ -824,7 +825,7 @@ function JobDetailModal({
           </button>
         </div>
 
-        <div className="job-detail-modal__body job-info-body">
+        <ScrollableModalBody className="job-detail-modal__body job-info-body" resetKey={job.id}>
           <div className="job-info-body-actions">
             <button
               type="button"
@@ -980,7 +981,7 @@ function JobDetailModal({
               ))}
             </div>
           )}
-        </div>
+        </ScrollableModalBody>
       </div>
     </div>
   )

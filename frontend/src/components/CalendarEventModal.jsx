@@ -5,7 +5,6 @@ import {
   Banknote,
   Briefcase,
   Calendar,
-  ChevronDown,
   Clock,
   ExternalLink,
   Mail,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import JobFormSections from './JobFormSections';
 import InterviewFormSections from './InterviewFormSections';
+import ScrollableModalBody from './ModalScrollControls';
 import {
   STATUS_OPTIONS,
   isValidUrl,
@@ -110,7 +110,6 @@ export default function CalendarEventModal({
   const [actionError, setActionError] = useState('');
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [canScrollDown, setCanScrollDown] = useState(false);
 
   const inFlightRef = useRef(false);
   const bodyRef = useRef(null);
@@ -401,34 +400,6 @@ export default function CalendarEventModal({
     ].filter(section => section.value !== '');
   }, [event, isInterview, parsedJob, parsedInterview]);
 
-  // Track whether more content exists below the visible modal body area
-  useEffect(() => {
-    const el = bodyRef.current;
-    if (!isOpen || !el) {
-      setCanScrollDown(false);
-      return undefined;
-    }
-
-    const updateScrollIndicator = () => {
-      const remaining = el.scrollHeight - el.clientHeight - el.scrollTop;
-      setCanScrollDown(remaining > 8);
-    };
-
-    updateScrollIndicator();
-
-    let resizeObserver;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(updateScrollIndicator);
-      resizeObserver.observe(el);
-    }
-    window.addEventListener('resize', updateScrollIndicator);
-
-    return () => {
-      if (resizeObserver) resizeObserver.disconnect();
-      window.removeEventListener('resize', updateScrollIndicator);
-    };
-  }, [isOpen, event?.id, mode, detailInfoItems, detailTextSections]);
-
   const hasScheduledInterview = useMemo(() => {
     if (!event) return false;
     if (isInterview) return true;
@@ -636,13 +607,6 @@ export default function CalendarEventModal({
     }
   }
 
-  function handleScrollDown() {
-    const el = bodyRef.current;
-    if (!el) return;
-    const step = Math.max(140, Math.round(el.clientHeight * 0.72));
-    el.scrollBy({ top: step, behavior: 'smooth' });
-  }
-
   const modalTitleText =
     mode === 'edit-job'
       ? `Edit Application — ${companyName}`
@@ -684,16 +648,11 @@ export default function CalendarEventModal({
         </header>
 
         {/* Body */}
-        <div className="cem-body-wrapper">
-          <div
-            ref={bodyRef}
-            className="cem-body"
-            onScroll={e => {
-              const el = e.currentTarget;
-              const remaining = el.scrollHeight - el.clientHeight - el.scrollTop;
-              setCanScrollDown(remaining > 8);
-            }}
-          >
+        <ScrollableModalBody
+          scrollRef={bodyRef}
+          className="cem-body"
+          resetKey={`${event.id}-${mode}`}
+        >
           {actionError && (
             <div className="cem-alert cem-alert-error" role="alert">
               <AlertTriangle size={18} aria-hidden="true" />
@@ -963,25 +922,7 @@ export default function CalendarEventModal({
               </div>
             </div>
           )}
-          </div>
-
-          <div
-            className={`cem-scroll-indicator${canScrollDown ? ' visible' : ''}`}
-            aria-hidden={!canScrollDown}
-          >
-            <button
-              type="button"
-              className="cem-scroll-pill"
-              onClick={handleScrollDown}
-              tabIndex={canScrollDown ? 0 : -1}
-              aria-label="Scroll down to more details"
-            >
-              <ChevronDown size={13} aria-hidden="true" />
-              <span>More details below</span>
-            </button>
-          </div>
-        </div>
-
+        </ScrollableModalBody>
       </div>
 
       {/* Delete Confirmation Dialog */}
