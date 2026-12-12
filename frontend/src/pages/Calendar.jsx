@@ -740,7 +740,7 @@ export default function CalendarPage() {
                   <div key={day}>{day}</div>
                 ))}
               </div>
-              <div className="jd-calendar-days">
+              <div className={`jd-calendar-days${calendarView === 'week' ? ' jd-calendar-days--week' : ''}`}>
                 {calendarDays.map(day => (
                   <div
                     key={day.key}
