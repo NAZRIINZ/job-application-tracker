@@ -268,7 +268,9 @@ export default function Layout({ children }) {
 
                 {/* Page content */}
                 <main className="page-content">
-                    {children}
+                    <div className="page-scroll-inner">
+                        {children}
+                    </div>
                 </main>
 
             </div>

@@ -2190,6 +2190,79 @@ tbody tr.job-row-clickable:focus-visible {
     min-width: 0;
 }
 
+@media (min-width: 769px) {
+    .app-layout {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+    }
+
+    .main-content {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .page-content {
+        flex: 1 1 0;
+        height: 100%;
+        min-height: 0;
+        padding: 0;
+        border-radius: var(--radius-xl);
+        overflow: hidden;
+        box-sizing: border-box;
+    }
+
+    .page-scroll-inner {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        min-height: 0;
+        padding: var(--page-padding);
+        overflow-y: auto;
+        overflow-x: hidden;
+        box-sizing: border-box;
+    }
+
+    .jobs-page {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .jobs-page .jobs-page-header,
+    .jobs-page .jobs-filters-card,
+    .jobs-page .pagination {
+        flex-shrink: 0;
+    }
+
+    .jobs-page .jobs-desktop-table {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .jobs-page .jobs-desktop-table .table-wrapper {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: auto;
+    }
+
+    .jobs-page .jobs-desktop-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--gray-50);
+    }
+}
+
 /* Let single-form pages expand cleanly within tall viewports */
 .form-page > .form-card {
     flex: 1;
@@ -2285,8 +2358,12 @@ tbody tr.job-row-clickable:focus-visible {
     }
 
     .page-content {
-        padding: 20px;
+        padding: 0;
         min-height: calc(100vh - 28px);
+    }
+
+    .page-scroll-inner {
+        padding: 20px;
     }
 
     .page-header {

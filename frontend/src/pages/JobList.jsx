@@ -242,7 +242,7 @@ export default function JobList() {
   }
 
   return (
-    <div className="page-container">
+    <div className="page-container jobs-page">
       {/* Page header */}
       <div className="page-header jobs-page-header">
         <div>

@@ -2084,6 +2084,96 @@
     display: none;
 }
 
+/* Desktop & Landscape Tablet: Fit Calendar page cleanly within viewport */
+@media (min-width: 901px) {
+    .jd-calendar-page {
+        flex: 1 1 0;
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .jd-calendar-page .jd-page-header {
+        margin-bottom: 14px;
+        flex-shrink: 0;
+    }
+
+    .jd-calendar-page .jd-main-grid {
+        flex: 1 1 0;
+        min-height: 0;
+        height: 100%;
+        align-items: stretch;
+    }
+
+    .jd-calendar-page .jd-calendar-card {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        box-sizing: border-box;
+        padding: 14px 16px;
+        overflow: hidden;
+    }
+
+    .jd-calendar-page .jd-calendar-toolbar {
+        margin-bottom: 10px;
+        flex-shrink: 0;
+    }
+
+    .jd-calendar-page .jd-calendar-navigation {
+        margin-bottom: 10px;
+        flex-shrink: 0;
+    }
+
+    .jd-calendar-page .jd-calendar-grid {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .jd-calendar-page .jd-weekdays {
+        flex-shrink: 0;
+    }
+
+    .jd-calendar-page .jd-calendar-days {
+        flex: 1 1 0;
+        min-height: 0;
+        grid-auto-rows: minmax(0, 1fr);
+    }
+
+    .jd-calendar-page .jd-day-cell {
+        min-height: 0;
+        padding: 6px 4px;
+        justify-content: center;
+    }
+
+    .jd-calendar-page .jd-list-view {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow-y: auto;
+    }
+
+    .jd-calendar-page .jd-calendar-legend {
+        flex-shrink: 0;
+        padding: 10px 3px 0;
+    }
+
+    .jd-calendar-page .jd-details-card {
+        height: 100%;
+        min-height: 0;
+        box-sizing: border-box;
+        overflow: hidden;
+    }
+
+    .jd-calendar-page .jd-details-list {
+        flex: 1 1 0;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+    }
+}
+
 /* Mobile-only calendar controls (<=768px) */
 @media (max-width: 768px) {
     .jd-calendar-card {

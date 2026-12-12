@@ -594,7 +594,7 @@ export default function CalendarPage() {
   if (loading) return <LoadingSpinner text="Loading dashboard..." />;
 
   return (
-    <div className="jd-dashboard">
+    <div className="jd-dashboard jd-calendar-page">
       <div className="jd-page-header">
         <div>
           <h1>Calendar</h1>
