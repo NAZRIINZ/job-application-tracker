@@ -6,7 +6,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Notifications from './Notifications';
 import {
-    Bell, Home, LayoutDashboard, Briefcase, CalendarDays, CalendarCheck,
+    Bell, Home, LayoutDashboard, Briefcase, CalendarDays,
     User, Trash2, X, LogOut, Menu, AlertTriangle, CheckCircle
 } from 'lucide-react';
 
@@ -14,14 +14,12 @@ import {
 const NAV_ITEMS = [
     { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { to: '/jobs',      icon: Briefcase,       label: 'My Applications' },
-    { to: '/interviews',icon: CalendarCheck,   label: 'Interviews' },
     { to: '/calendar',  icon: CalendarDays,    label: 'Calendar' },
 ];
 
 const MOBILE_NAV_ITEMS = [
     { to: '/dashboard',  icon: Home,          label: 'Dashboard' },
     { to: '/jobs',       icon: Briefcase,     label: 'My Applications' },
-    { to: '/interviews', icon: CalendarCheck, label: 'Interview' },
     { to: '/calendar',   icon: CalendarDays,  label: 'Calendar' },
 ];
 
@@ -270,7 +268,9 @@ export default function Layout({ children }) {
 
                 {/* Page content */}
                 <main className="page-content">
-                    {children}
+                    <div className="page-scroll-inner">
+                        {children}
+                    </div>
                 </main>
 
             </div>

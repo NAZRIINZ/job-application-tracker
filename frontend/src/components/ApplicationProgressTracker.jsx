@@ -6,7 +6,6 @@ import {
   Award,
   XCircle,
   Check,
-  CalendarPlus,
   RotateCcw,
 } from 'lucide-react';
 import { StatusBadge } from './Layout';
@@ -48,6 +47,7 @@ export default function ApplicationProgressTracker({
   onStatusChange,
   updating = false,
   onScheduleInterview,
+  showInterviewStageCard = false,
   error = '',
   feedback = '',
 }) {
@@ -169,8 +169,8 @@ export default function ApplicationProgressTracker({
         </div>
       )}
 
-      {/* Interview scheduling entry point */}
-      {status === 'Interview' && onScheduleInterview && (
+      {/* Interview stage active callout */}
+      {status === 'Interview' && showInterviewStageCard && (
         <div className="app-progress-interview-callout">
           <div className="app-progress-interview-text">
             <Users size={18} className="app-progress-interview-icon" />
@@ -179,16 +179,6 @@ export default function ApplicationProgressTracker({
               <p>Add an upcoming interview round to your schedule and calendar.</p>
             </div>
           </div>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={onScheduleInterview}
-            disabled={updating}
-          >
-            <CalendarPlus size={16} />
-            <span>Schedule Interview</span>
-          </button>
         </div>
       )}
 

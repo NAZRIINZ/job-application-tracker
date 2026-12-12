@@ -467,7 +467,7 @@ export default function Dashboard() {
                 time: getTime(interview.interview_time),
                 notes: interview.notes || '',
                 label: `${interview.company_name || 'Interview'} (Interview)`,
-                url: '/interviews',
+                url: interview.job_id ? `/jobs/${interview.job_id}/edit` : '/calendar',
             })
         })
 
@@ -752,20 +752,24 @@ export default function Dashboard() {
                             </div>
                         ) : (
                             upcomingEvents.map(event => (
-                                <div
+                                <Link
                                     key={event.id}
+                                    to={event.url || '/calendar'}
                                     className="jd-upcoming-item"
+                                    style={{ textDecoration: 'none', color: 'inherit' }}
                                 >
                                     <span className={`jd-upcoming-dot ${event.type}`} />
 
                                     <span className="jd-upcoming-type">
-                                        {event.type.charAt(0).toUpperCase() + event.type.slice(1)}
+                                        {event.type === 'interview'
+                                            ? `${event.title} · Interview`
+                                            : `${event.title} · ${event.type.charAt(0).toUpperCase() + event.type.slice(1)}`}
                                     </span>
 
                                     <span className="jd-upcoming-date">
                                         {formatDate(event.date)}
                                     </span>
-                                </div>
+                                </Link>
                             ))
                         )}
                     </div>

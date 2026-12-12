@@ -6,7 +6,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { LoadingSpinner } from '../components/Layout'
 import API_URL from '../api'
-import { ArrowLeft, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, AlertTriangle, CalendarPlus } from 'lucide-react'
 import JobFormSections, { UnsavedChangesModal } from '../components/JobFormSections'
 import ApplicationProgressTracker from '../components/ApplicationProgressTracker'
 import JobInterviewsSection from '../components/JobInterviewsSection'
@@ -28,8 +28,20 @@ export default function EditJob() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [openInterviewSignal, setOpenInterviewSignal] = useState(0)
+  const [interviewCount, setInterviewCount] = useState(0)
+  const [showInterviewStageCard, setShowInterviewStageCard] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
   const [showLeaveModal, setShowLeaveModal] = useState(false)
+
+  useEffect(() => {
+    setShowInterviewStageCard(false)
+  }, [id])
+
+  useEffect(() => {
+    if (interviewCount > 0) {
+      setShowInterviewStageCard(false)
+    }
+  }, [interviewCount])
 
   useEffect(() => {
     async function fetchJob() {
@@ -136,6 +148,44 @@ export default function EditJob() {
     )
   }
 
+  const hasScheduledInterview = interviewCount > 0
+  const showScheduleInterview =
+    Boolean(form) && form.status === 'Interview' && !hasScheduledInterview
+
+  const statusAction = showScheduleInterview ? (
+    <div className="job-status-action-wrap">
+      <button
+        type="button"
+        className="btn btn-primary btn-sm job-status-schedule-btn"
+        onClick={() => {
+          setShowInterviewStageCard(true)
+          setOpenInterviewSignal(s => s + 1)
+          setTimeout(() => {
+            document.getElementById('job-interviews-section')?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start',
+            })
+          }, 50)
+        }}
+        disabled={saving || Boolean(success)}
+      >
+        <CalendarPlus size={15} aria-hidden="true" />
+        <span>Schedule Interview</span>
+      </button>
+    </div>
+  ) : form.status === 'Interview' && hasScheduledInterview ? (
+    <div className="job-status-interview-summary">
+      <div className="job-status-interview-summary__info">
+        <span className="job-status-interview-summary__badge">
+          Interview Scheduled
+        </span>
+        <span className="job-status-interview-summary__meta">
+          View or edit details in the Interview Rounds section above.
+        </span>
+      </div>
+    </div>
+  ) : null
+
   return (
     <div className="form-page">
       <div className="page-header">
@@ -173,7 +223,9 @@ export default function EditJob() {
         status={form.status}
         onStatusChange={handleStatusSelect}
         updating={saving || Boolean(success)}
+        showInterviewStageCard={showInterviewStageCard}
         onScheduleInterview={() => {
+          setShowInterviewStageCard(true)
           setOpenInterviewSignal(s => s + 1)
           setTimeout(() => {
             document.getElementById('job-interviews-section')?.scrollIntoView({
@@ -190,6 +242,7 @@ export default function EditJob() {
         jobTitle={form.job_title}
         jobStatus={form.status}
         openAddSignal={openInterviewSignal}
+        onInterviewsCountChange={setInterviewCount}
       />
 
       <JobFormSections
@@ -202,6 +255,7 @@ export default function EditJob() {
         submitLabel="Update Application"
         savingLabel="Updating..."
         isDirty={isDirty}
+        statusAction={statusAction}
       />
 
       <UnsavedChangesModal

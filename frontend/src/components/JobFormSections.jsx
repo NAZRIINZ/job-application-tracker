@@ -59,6 +59,7 @@ export default function JobFormSections({
   submitLabel,
   savingLabel = 'Saving...',
   isDirty,
+  statusAction = null,
 }) {
   return (
     <form className="job-form-sections" onSubmit={onSubmit} noValidate>
@@ -227,6 +228,7 @@ export default function JobFormSections({
                 ))}
               </select>
               <FieldError message={errors.status} />
+              {statusAction}
             </div>
 
             <div className="form-group form-grid-full">
